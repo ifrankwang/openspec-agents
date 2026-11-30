@@ -20,7 +20,7 @@
 import { writeFileSync, mkdirSync, rmSync, readFileSync, readdirSync } from "node:fs"
 import { join } from "node:path"
 import * as yaml from "js-yaml"
-import { parseAgentMd, resolve, EXCLUDED_AGENTS } from "../agent-md.ts"
+import { parseAgentMd, resolve } from "../agent-md.ts"
 import {
   PLUGIN_DESCRIPTION,
   bundleDshNativeTools,
@@ -235,7 +235,6 @@ function collectDshSubagents(): DshSubagentDefinition[] {
   const definitions: DshSubagentDefinition[] = []
   for (const file of readdirSync(agentsRoot)) {
     if (!file.endsWith(".md")) continue
-    if (EXCLUDED_AGENTS.has(file)) continue
     const { frontmatter, body } = parseAgentMd(readFileSync(join(agentsRoot, file), "utf-8"))
     const name = (frontmatter.name as string) ?? file.replace(/\.md$/, "")
     if (!name) continue

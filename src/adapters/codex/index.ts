@@ -10,7 +10,7 @@
  */
 import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, readdirSync } from "node:fs"
 import { join, dirname } from "node:path"
-import { parseAgentMd, resolve, EXCLUDED_AGENTS } from "../agent-md.ts"
+import { parseAgentMd, resolve } from "../agent-md.ts"
 import { buildPluginPackage, PLUGIN_NAME, PLUGIN_DESCRIPTION, PLUGIN_AUTHOR, type PluginPackageResult } from "../plugin-common/index.ts"
 
 /** codex agent 工具白名单（按职责收敛，其余身份统一走 default 白名单）。 */
@@ -49,7 +49,6 @@ export function injectCodexAgents(repoRoot: string): string[] {
   const injected: string[] = []
   for (const file of readdirSync(agentsRoot)) {
     if (!file.endsWith(".md")) continue
-    if (EXCLUDED_AGENTS.has(file)) continue
     const md = readFileSync(join(agentsRoot, file), "utf-8")
     const { frontmatter, body } = parseAgentMd(md)
     const name = (frontmatter.name as string) ?? file.replace(/\.md$/, "")

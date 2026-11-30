@@ -109,7 +109,6 @@ describe("deepseek-harness 适配器", () => {
       // agents：与其它插件包一致保留子代理 markdown（DSH 同时通过 subagent 工具加载）
       expect(result.agents).toEqual(expect.arrayContaining(["openspec-developer", "openspec-reviewer"]))
       expect(result.agents).toHaveLength(2)
-      expect(result.agents).not.toContain("openspec-main")
       expect(existsSync(join(pluginDir, "agents", "openspec-reviewer.md"))).toBe(true)
 
       // skills：orchestrator 与 reference/ 附属文件递归复制到 patch 引用的 skill 根 assets/skills

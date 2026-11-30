@@ -1,6 +1,6 @@
 /**
- * 多适配器共享的 agent 定义解析工具（DRY）：agent.md frontmatter/body 解析、项目根路径解析、
- * 非主代理形态注入排除清单。opencode / claude-code / codex / zcode 适配器统一引用。
+ * 多适配器共享的 agent 定义解析工具（DRY）：agent.md frontmatter/body 解析、项目根路径解析。
+ * opencode / claude-code / codex / zcode 适配器统一引用。
  */
 import { dirname, resolve as pathResolve } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -32,6 +32,3 @@ export const PROJECT_ROOT = pathResolve(dirname(fileURLToPath(import.meta.url)),
 export function resolve(...p: string[]): string {
   return pathResolve(PROJECT_ROOT, ...p)
 }
-
-/** 主代理模板（opencode 用）不在 claude code / codex / zcode 注入：主代理即本体，子代理定义全部注入。 */
-export const EXCLUDED_AGENTS = new Set(["openspec-main.md"])

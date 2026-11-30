@@ -18,12 +18,12 @@ afterAll(() => {
 })
 
 describe("物理 agent 定义收敛（权限并集）", () => {
-  test("assets/agents 仅剩 main 模板 + developer/reviewer 两个子代理，permission 取并集 edit: allow", async () => {
+  test("assets/agents 仅剩 developer/reviewer 两个子代理，permission 取并集 edit: allow", async () => {
     const { parseAgentMd, resolve } = await import("../src/adapters/agent-md")
     const { readdirSync } = await import("node:fs")
     const agentsDir = resolve("assets", "agents")
     const files = readdirSync(agentsDir).filter((f) => f.endsWith(".md")).sort()
-    expect(files).toEqual(["openspec-developer.md", "openspec-main.md", "openspec-reviewer.md"])
+    expect(files).toEqual(["openspec-developer.md", "openspec-reviewer.md"])
 
     for (const name of ["openspec-developer", "openspec-reviewer"]) {
       const { readFileSync } = await import("node:fs")
@@ -78,11 +78,10 @@ describe("claude-code 适配器", () => {
       expect(manifest.mcpServers).toBeUndefined()
       expect(manifest.author).toEqual({ name: expect.any(String) })
 
-      // agents：子代理全量注入（物理收敛为 developer / reviewer 两个），排除主代理模板，
+      // agents：子代理全量注入（物理收敛为 developer / reviewer 两个），
       // frontmatter 仅保留 name/description
       expect(result.agents).toEqual(expect.arrayContaining(["openspec-developer", "openspec-reviewer"]))
       expect(result.agents).toHaveLength(2)
-      expect(result.agents).not.toContain("openspec-main") // 主代理是 claude code 本体，不注入
       const reviewerMd = readFileSync(join(pluginDir, "agents", "openspec-reviewer.md"), "utf-8")
       expect(reviewerMd.startsWith("---\nname: openspec-reviewer\n")).toBe(true)
       expect(reviewerMd).not.toContain("mode:")
@@ -133,7 +132,6 @@ describe("codex 适配器", () => {
     try {
       const agents = injectCodexAgents(repo)
       expect(agents).toContain("openspec-developer")
-      expect(agents).not.toContain("openspec-main")
       const devToml = readFileSync(join(repo, ".codex", "agents", "openspec-developer.toml"), "utf-8")
       expect(devToml).toContain('description = "')
       expect(devToml).toContain("[instructions]")
@@ -173,7 +171,6 @@ describe("codex 适配器", () => {
       expect(manifest.mcpServers).toBe("./.mcp.json")
       expect(manifest.interface?.displayName).toBeTruthy()
       expect(result.agents).toContain("openspec-developer")
-      expect(result.agents).not.toContain("openspec-main")
 
       const mcp = JSON.parse(readFileSync(join(pluginDir, ".mcp.json"), "utf-8"))
       const entry = mcp.mcpServers["opx"]
@@ -208,11 +205,10 @@ describe("zcode 适配器", () => {
       expect(manifest.mcpServers).toBeUndefined()
       expect(manifest.author).toEqual({ name: expect.any(String) })
 
-      // agents：子代理全量注入（物理收敛为 developer / reviewer 两个），排除主代理模板，
+      // agents：子代理全量注入（物理收敛为 developer / reviewer 两个），
       // frontmatter 仅保留 name/description
       expect(result.agents).toEqual(expect.arrayContaining(["openspec-developer", "openspec-reviewer"]))
       expect(result.agents).toHaveLength(2)
-      expect(result.agents).not.toContain("openspec-main")
       const devMd = readFileSync(join(pluginDir, "agents", "openspec-developer.md"), "utf-8")
       expect(devMd.startsWith("---\nname: openspec-developer\n")).toBe(true)
       expect(devMd).not.toContain("mode:")
