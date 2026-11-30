@@ -48,6 +48,17 @@
 
 - <!-- entry point / shared logic / downstream consumer + code evidence + scoping verdict -->
 
+## 字段归属结论（Field Placement）
+
+<!-- 响应字段新增/修改时逐字段记录用户裁定的归属端点与理由（仅列表 /
+     仅详情 / 两者）；两者附展示/筛选/排序必要性与 payload 成本。判定基准、
+     默认落点与例外论证以能力类别规范为准，此处只记结论；同一字段被后续
+     裁定取代时原地更新，不保留历史轮次。 -->
+
+| 字段 | 归属端点（仅列表/仅详情/两者） | 理由 | 若两者：必要性与 payload 成本 |
+|---|---|---|---|
+| <field> | <仅列表 / 仅详情 / 两者> | <one-line reason> | <necessity + payload cost, or 不适用> |
+
 ## Architecture Direction
 
 <!-- The crystallized approach: chosen direction, key decisions, 2-3 alternatives

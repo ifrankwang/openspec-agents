@@ -276,6 +276,28 @@ describe("提案标准第四类强制场景：跨接口业务链路", () => {
     expect(config).toContain("THEN 写清后续查询返回的字段内容并逐字段列明")
   })
 
+  test("响应字段归属：模板与审查职责均含归属论证/声明检查点", () => {
+    const schema = readRepo(TPL_SCHEMA)
+    expect(schema).toContain("Response field placement (响应字段归属)")
+    expect(schema).toContain("declare field by field which endpoint")
+    expect(schema).toContain("list only / detail only / both")
+
+    const config = readRepo(TPL_CONFIG)
+    expect(config).toContain("响应字段归属论证（强制）")
+    expect(config).toContain("响应字段归属声明（强制）")
+
+    expect(readRepo(`${TPL_STANDARD_DIR}/templates/clarify.md`)).toContain("字段归属结论")
+    expect(readRepo(`${TPL_STANDARD_DIR}/templates/proposal.md`)).toContain("## 契约变更点")
+
+    for (const reviewer of [
+      `${TPL_STANDARD_DIR}/agents/architecture-review.md`,
+      "assets/agents/openspec-reviewer.md",
+    ]) {
+      expect(readRepo(reviewer), reviewer).toContain("详情专属字段")
+      expect(readRepo(reviewer), reviewer).toContain("列表默认返回最小集")
+    }
+  })
+
   test("已安装副本与模板逐字一致（标准目录全量 + openspec/config.yaml）", () => {
     const tplFiles = listRepoFiles(TPL_STANDARD_DIR)
     const insFiles = listRepoFiles(INS_STANDARD_DIR)
@@ -285,6 +307,7 @@ describe("提案标准第四类强制场景：跨接口业务链路", () => {
     expect(tplFiles).toContain("README.md")
     expect(tplFiles).toContain("agents/architecture-review.md")
     expect(tplFiles).toContain("templates/clarify.md")
+    expect(tplFiles).toContain("templates/proposal.md")
     expect(tplFiles).toContain("templates/spec.md")
     expect(tplFiles).toContain("schema.yaml")
 
