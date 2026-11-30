@@ -17,7 +17,7 @@ tsconfig.json 已在项目根，typecheck 经 tsc 按其配置严格检查 `src/
 
 | 目录 | 内容 |
 |------|------|
-| `assets/agents/` | 子代理定义文件（`openspec-*.md`）与主代理注入模板（`openspec-main.md`）。frontmatter（mode/description/permission）、角色定位、严重级别判例、审查内容与工具权限边界在此修改。 |
+| `assets/agents/` | 子代理定义文件（`openspec-*.md`）。frontmatter（mode/description/permission）、角色定位、严重级别判例、审查内容与工具权限边界在此修改。 |
 | `assets/skills/` | 项目分发的 skill（供子代理加载），如 `ddd-architecture/SKILL.md`、`api-test/SKILL.md`，以及主代理调用的 skill（`orchestrator/SKILL.md` 编排准则、`openspec-standard/SKILL.md` 提案标准初始化）。扫描遵循标准发现路径（多个优先级目录），同名 skill 优先取自先扫到的目录。 |
 | `assets/workflows/` | workflow 定义（`task.yaml`）。引擎按此驱动 step 流转与 agent 归属，并承载 step 级语义（instructions/constraints）与顶层 `common` 共享语义。 |
 | `.agents/skills/` | 项目内部分析用 skill，如 `openspec-agents-optimizer`、`openspec-finish`。非子代理加载目标。 |
@@ -42,7 +42,7 @@ AGENTS.md 只记录设计准则、职责边界和协作约束，不记录阶段�
 
 编排的 next-step（下一步分派谁 / 调用什么工具）由 `opx_status` 工具权威产出。编排主代理 skill（`orchestrator/SKILL.md`）不得重复描述具体阶段流转顺序，仅描述原则与角色职责边界。工具产出与文档描述之间的冲突以工具为准。
 
-- 编排主代理 skill 与 `openspec-main.md` 主代理注入模板中禁止记录任何具体流程流转相关描述，统一以 `opx_status` 指引为准。
+- 编排者 skill（`orchestrator/SKILL.md`）中禁止记录任何具体流程流转相关描述，统一以 `opx_status` 指引为准。
 - 除 `opx_status` 外，其他工具返回体不得包含流转方向提示（如"请分派 X"、"进入 Y 阶段"），流转决策一律由 `opx_status` 产出。
 
 ### 编排改动须评估全流程连锁影响
@@ -94,8 +94,6 @@ agent 专属语义（角色定位、严重级别判例、审查内容、工具�
 - 所有工具以 `opx_` 前缀注册
 - Agent 命名模式：`openspec-{role}`（architect / developer / reviewer-tool / reviewer-task / reviewer-{dim}）；编排者职责由各 agent 主代理承载（无独立 orchestrator 子代理）
 - `opx_status` 按调用者角色路由视图（编排视角角色判定 + agent 名）
-- 主代理注入模板（openspec-main）mode=primary，其余 mode=subagent
-- 主代理权限：`edit/write=deny`，仅允许 `opx_*` 工具、skill 和 `git`/`ls`/`find`/`grep` 命令
 
 ### 谁提谁裁定
 

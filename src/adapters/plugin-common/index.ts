@@ -5,7 +5,7 @@
  * 差异仅为清单目录名，由各适配器以参数声明（manifestDirName）。
  *
  * 生成产物为一个完整插件目录：plugin.json 清单 + agents/*.md（从 assets/agents 转换、
- * 排除主代理模板、frontmatter 仅保留 name/description）+ skills/<名>/（含 orchestrator 与
+ * frontmatter 仅保留 name/description）+ skills/<名>/（含 orchestrator 与
  * reference/ 附属文件）+ assets/workflows/（task/review 系列 workflow 定义，bundle 内按部署深度
  * 逐级上溯探测读取）+ .mcp.json（stdio + 自包含 bundle 入口 + 当前项目 worktree + 默认
  * 无人值守）+ .mcp-server/cli.mjs 自包含 bundle（node 直接执行，不依赖 node_modules）。
@@ -14,7 +14,7 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, readdirSync
 import { join } from "node:path"
 import { spawnSync } from "node:child_process"
 import * as yaml from "js-yaml"
-import { parseAgentMd, resolve, EXCLUDED_AGENTS } from "../agent-md.ts"
+import { parseAgentMd, resolve } from "../agent-md.ts"
 
 export const PLUGIN_NAME = "openspec-agents"
 export const PLUGIN_DESCRIPTION =
@@ -86,13 +86,12 @@ export function bundleDshNativeTools(pluginDir: string): void {
   }
 }
 
-/** 转换 agents：从 assets/agents/*.md 取子代理（排除主代理模板），frontmatter 仅保留 name/description。 */
+/** 转换 agents：从 assets/agents/*.md 取子代理，frontmatter 仅保留 name/description。 */
 export function buildAgents(targetDir: string): string[] {
   const agentsRoot = resolve("assets", "agents")
   const injected: string[] = []
   for (const file of readdirSync(agentsRoot)) {
     if (!file.endsWith(".md")) continue
-    if (EXCLUDED_AGENTS.has(file)) continue
     const { frontmatter, body } = parseAgentMd(readFileSync(join(agentsRoot, file), "utf-8"))
     const name = (frontmatter.name as string) ?? file.replace(/\.md$/, "")
     if (!name) continue

@@ -51,6 +51,9 @@ function parseAgentFile(file: string) {
   }
 }
 
+const MANIFEST = ".openspec-agents-manifest.json"
+const GENERATED = "<!-- generated-by: openspec-agents -->"
+
 describe("OpenCode V2 插件壳", () => {
   test("默认导出为 { id, setup } 形态", () => {
     expect(plugin.id).toBe(OPENCODE_PLUGIN_ID)
@@ -90,12 +93,12 @@ describe("OpenCode V2 插件壳", () => {
     }
   })
 
-  test("setup 把 3 个子代理写成项目 .opencode/agents/*.md（V2 原生字段）", async () => {
+  test("setup 把 2 个子代理写成项目 .opencode/agents/*.md（V2 原生字段）", async () => {
     const { ctx } = createCtx(projectRoot)
     await plugin.setup(ctx)
 
     const dir = agentsTargetDir(projectRoot)
-    for (const name of ["openspec-main", "openspec-developer", "openspec-reviewer"]) {
+    for (const name of ["openspec-developer", "openspec-reviewer"]) {
       const file = join(dir, `${name}.md`)
       expect(existsSync(file), `${name} 未投放`).toBe(true)
       const { frontmatter, body } = parseAgentFile(file)
@@ -111,34 +114,27 @@ describe("OpenCode V2 插件壳", () => {
     }
   })
 
-  test("主代理 permissions 完成 V2 动作名映射（bash→shell、task→subagent、write 去重入 edit）", async () => {
+  test("子代理 permissions 按 V2 动作名映射落地（bash→shell）", async () => {
     const { ctx } = createCtx(projectRoot)
     await plugin.setup(ctx)
 
-    const { frontmatter } = parseAgentFile(join(agentsTargetDir(projectRoot), "openspec-main.md"))
+    const { frontmatter } = parseAgentFile(join(agentsTargetDir(projectRoot), "openspec-developer.md"))
     const perms = frontmatter.permissions as { action: string; resource: string; effect: string }[]
     const has = (a: string, r: string, e: string) =>
       perms.some((p) => p.action === a && p.resource === r && p.effect === e)
 
-    expect(has("shell", "git *", "allow")).toBe(true)
-    expect(has("shell", "*", "deny")).toBe(true)
-    expect(has("subagent", "openspec-*", "allow")).toBe(true)
-    expect(has("edit", "*", "deny")).toBe(true)
-    expect(has("skill", "*", "allow")).toBe(true)
-    // read 先宽后窄：通配 deny 在前，路径 allow 在后
-    expect(has("read", "*", "deny")).toBe(true)
-    expect(has("read", "openspec/states/*", "allow")).toBe(true)
+    expect(has("shell", "*", "allow")).toBe(true)
+    expect(has("edit", "*", "allow")).toBe(true)
     // lsp 在 V2 无对应行为，整项丢弃
     expect(perms.some((p) => p.action === "lsp")).toBe(false)
-    // write/edit 映射到同一动作后不产生重复规则
-    const editDeny = perms.filter((p) => p.action === "edit" && p.effect === "deny")
-    expect(editDeny).toHaveLength(1)
+    // 映射后 write/edit 同类规则不产生重复
+    expect(perms.filter((p) => p.action === "edit" && p.effect === "allow")).toHaveLength(1)
   })
 
   test("重复执行 setup 幂等（文件带生成标记，随版本刷新）", async () => {
     const { ctx } = createCtx(projectRoot)
     await plugin.setup(ctx)
-    const file = join(agentsTargetDir(projectRoot), "openspec-main.md")
+    const file = join(agentsTargetDir(projectRoot), "openspec-developer.md")
     const first = readFileSync(file, "utf-8")
 
     await plugin.setup(ctx)
@@ -149,14 +145,57 @@ describe("OpenCode V2 插件壳", () => {
   test("用户手工改写过的同名 agent 文件不被覆盖", async () => {
     const dir = agentsTargetDir(projectRoot)
     mkdirSync(dir, { recursive: true })
-    const file = join(dir, "openspec-main.md")
-    const custom = '---\ndescription: 我自己维护的编排主代理\nmode: primary\n---\n\n我自己写的正文。\n'
+    const file = join(dir, "openspec-developer.md")
+    const custom = '---\ndescription: 我自己维护的开发者\nmode: subagent\n---\n\n我自己写的正文。\n'
     writeFileSync(file, custom, "utf-8")
 
     const { ctx } = createCtx(projectRoot)
     await plugin.setup(ctx)
 
     expect(readFileSync(file, "utf-8")).toBe(custom)
+  })
+
+  test("存量清理：旧主代理投放文件（带生成标记）被删除并写入投放清单", async () => {
+    const dir = agentsTargetDir(projectRoot)
+    mkdirSync(dir, { recursive: true })
+    const stale = join(dir, "openspec-main.md")
+    writeFileSync(stale, `${GENERATED}\n\n旧编排主代理正文。\n`, "utf-8")
+
+    const { ctx } = createCtx(projectRoot)
+    await plugin.setup(ctx)
+
+    expect(existsSync(stale)).toBe(false)
+    const manifest = JSON.parse(readFileSync(join(dir, MANIFEST), "utf-8"))
+    expect(manifest.files.sort()).toEqual(["openspec-developer.md", "openspec-reviewer.md"])
+  })
+
+  test("存量清理：用户手写的同名旧文件保留", async () => {
+    const dir = agentsTargetDir(projectRoot)
+    mkdirSync(dir, { recursive: true })
+    const stale = join(dir, "openspec-main.md")
+    const custom = '---\ndescription: 我自己维护的编排主代理\nmode: primary\n---\n\n我自己写的正文。\n'
+    writeFileSync(stale, custom, "utf-8")
+
+    const { ctx } = createCtx(projectRoot)
+    await plugin.setup(ctx)
+
+    expect(existsSync(stale)).toBe(true)
+    expect(readFileSync(stale, "utf-8")).toBe(custom)
+  })
+
+  test("清单模式：清单里已不在当前投放集合的生成文件被清理", async () => {
+    const dir = agentsTargetDir(projectRoot)
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(join(dir, MANIFEST), JSON.stringify({ version: 1, files: ["openspec-old.md"] }), "utf-8")
+    const stale = join(dir, "openspec-old.md")
+    writeFileSync(stale, `${GENERATED}\n\n旧正文。\n`, "utf-8")
+
+    const { ctx } = createCtx(projectRoot)
+    await plugin.setup(ctx)
+
+    expect(existsSync(stale)).toBe(false)
+    const manifest = JSON.parse(readFileSync(join(dir, MANIFEST), "utf-8"))
+    expect(manifest.files.sort()).toEqual(["openspec-developer.md", "openspec-reviewer.md"])
   })
 
   test("插件壳不启动 poller（collector/poller 副作用归 MCP server 进程）", async () => {
