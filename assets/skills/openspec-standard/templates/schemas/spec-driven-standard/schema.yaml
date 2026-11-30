@@ -208,6 +208,15 @@ artifacts:
           the SAME change; splitting into separate changes requires an
           explicit boundary rationale confirmed by the user.
         * Data model: which entities/tables/fields are involved? any new tables or columns?
+        * Response field placement (响应字段归属): when the change adds or
+          alters fields in an interface response, resolve with the user, as
+          branches of the decision tree, for EACH field which endpoint returns
+          it (list only / detail only / both) and why - for both, the display /
+          filter / sort necessity and the payload cost. Record every user verdict
+          in clarify.md's Field Placement section as a decision. The judgement
+          basis, default placement and exception argumentation are defined by the
+          capability category's normative guidance (matched by capability tag),
+          never restated here.
         * Business rules: which are deterministic vs non-deterministic, per the
           project's conventions (see AGENTS.md)?
         * Rule boundary (规则边界推演): for every business rule, validation or
@@ -278,7 +287,13 @@ artifacts:
            from, what it gives the user) rather than a bare label. No
            code-level identifiers — same language rule as element 4
            below;
-        2. whether it touches contracts (API parameters or DDL);
+        2. contracts touched, itemized field by field: for every response field
+           added or modified, state which endpoint returns it (list only /
+           detail only / both) and the reason - for both, attach the display /
+           filter / sort necessity and payload cost. Non-response contract facts
+           (API parameters, DDL) are still listed here. The judgement basis,
+           default placement and exception argumentation come from the
+           capability category's normative guidance and are not restated here;
         3. the chosen approach and its key trade-offs versus the
            alternatives;
         4. the implementation logic, step by step, in plain business
@@ -330,6 +345,14 @@ artifacts:
         place. Shared
         processing logic changes must be covered together with all their
         consuming entry points in the same change.
+      - **Field Placement (字段归属结论)**: for every response field added or
+        modified, the user-confirmed verdict on which endpoint returns it
+        (list only / detail only / both) with a one-line reason, plus the
+        display / filter / sort necessity and payload cost when both. Each
+        verdict is recorded here as a decision; when a later verdict supersedes
+        an earlier one, rewrite the entry in place. The judgement basis, default
+        placement and exception argumentation live in the capability category's
+        normative guidance, not here.
       - **Architecture Direction**: the crystallized approach, key decisions,
         alternatives considered, and the confirmed plan summary with
         the user's explicit confirmation — the summary structured per the
@@ -399,6 +422,9 @@ artifacts:
         reason (it is adapted by a change in its own repository), unless the
         user explicitly asked for a cross-repository change - in which case the
         split (which repository owns which part) must be stated.
+      - **Contract Changes (契约变更点)**: per-endpoint API change list and
+        per-field response placement; enforced by the contract-change rules in
+        openspec/config.yaml.
       - **Implementation Outline (实施逻辑)**: how the change plays out, step by
         step, in plain business language (人话) — where the data comes from,
         what validation and processing it goes through, where it lands, and
@@ -533,6 +559,12 @@ artifacts:
         too: run path A then path B on the same data and assert what the later
         read-back returns for each field.
 
+      - Response field placement (响应字段归属): when a requirement adds or
+        modifies contract response fields, declare field by field which endpoint
+        returns each one (list only / detail only / both, with a reason for
+        both), consistent with the proposal's Contract Changes section. The
+        judgement basis and default placement come from the capability
+        category's normative guidance, not from this instruction.
       New capabilities only: start the delta spec with a `## Purpose` section -
       one or two sentences (50+ characters, or `openspec validate --strict`
       reports it as too brief) describing what the capability is for. Archive

@@ -16,6 +16,27 @@
      cover all consuming entry points in this change. A bare "no related impact"
      without search evidence counts as an incomplete proposal. -->
 
+## 契约变更点（Contract Changes）
+
+<!-- DDL 逐表逐列给全表名、列名、类型、可空性、默认值与用途；不涉及写
+     「不涉及 DDL」+ 一句理由。API 逐端点给出方法 + 路径、请求/响应结构变化、
+     新增/修改标记与兼容性影响。凡响应结构新增/修改字段，逐字段标注归属
+     端点（仅列表 / 仅详情 / 两者）与理由，两者附展示/筛选/排序必要性与
+     payload 成本。判定基准、默认落点与例外论证以能力类别规范为准，此处
+     只记结论与理由。泛写「有契约变更」不逐条展开视为 proposal 未完成。 -->
+
+DDL（逐表逐列）：<!-- 表名 / 列名 / 类型 / 可空性 / 默认值 / 用途 -->
+
+| 端点（方法 + 路径） | 请求/响应结构变化 | 新增/修改 | 兼容性影响 |
+|---|---|---|---|
+| <method + path> | <change> | <新增/修改> | <impact> |
+
+响应字段归属（逐字段）：
+
+| 字段 | 归属端点（仅列表/仅详情/两者） | 理由 | 若两者：必要性与 payload 成本 |
+|---|---|---|---|
+| <field> | <仅列表 / 仅详情 / 两者> | <reason> | <necessity + payload cost, or 不适用> |
+
 ## Implementation Outline
 
 <!-- 实施逻辑：how the change plays out, step by step, in plain business

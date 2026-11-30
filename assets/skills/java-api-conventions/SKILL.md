@@ -25,6 +25,10 @@ frameworks: ["java"]
 - `message`：错误描述，支持 `{}` 动态占位参数
 - `data`：业务数据泛型
 
+## 分页与详情返回类型分离
+
+Java 后端实现中，列表分页返回类型与详情返回类型应分离，避免把详情全量 DTO 直接用于分页接口；详情 DTO 经映射 / 投影出列表所需子集不算违规。字段归属的判定基准与默认落点见 api-conventions，本节只约束 Java 实现形态。
+
 ## 异常响应体系
 
 Controller 层不直接处理异常，由全局 `@RestControllerAdvice` 处理器按异常类型映射 HTTP 状态码。
