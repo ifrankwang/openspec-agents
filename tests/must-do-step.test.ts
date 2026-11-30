@@ -7,7 +7,7 @@
  * - step 引用 id ⊆ 词表（加载期校验 + 本文件正向断言）
  * - 词表无孤儿项（每个 id 至少被一份 workflow 某个 step 引用）
  * - resolveStepMustDo 在 backend / frontend / full-stack / legacy 四种会话下的结果
- * - 跨 workflow 同语义 step 清单一致（implement 在 4 份 workflow 一致、quality_review 在 2 份 simple 一致）
+ * - 跨 workflow 同语义 step 清单一致（implement 在 task-simple 追加 always.deep_scan、其余三份一致；quality_review 在 2 份 simple 一致）
  * - 词表/step 声明的非法输入在加载期被拒（负向校验）
  */
 import { describe, expect, test } from "bun:test"
@@ -69,6 +69,13 @@ const EXPECTED = {
   },
   analyze: { always: [] },
   verify_quality: { always: ["dimension_skill_review"] },
+} as const
+
+/** task-simple workflow implement 基准。 */
+const EXPECTED_SIMPLE_IMPLEMENT = {
+  always: ["compile", "format", "architecture", "static_analysis", "unit_test", "coverage", "deep_scan", "behavior_surface", "case_matrix"],
+  backend: EXPECTED.implement.backend,
+  frontend: EXPECTED.implement.frontend,
 } as const
 
 // ─── 词表完整性 ───
@@ -279,12 +286,19 @@ describe("resolveStepMustDo 四种会话结果", () => {
 // ─── 跨 workflow 同语义 step 清单一致 ───
 
 describe("跨 workflow 同语义 step 清单一致", () => {
-  test("4 份 workflow 的 implement 声明完全一致", () => {
-    const decls = WORKFLOWS.map(({ wf }) => wf.stepMap.get("implement")?.step.must_do)
+  test("task-simple 的 implement 在 full 基准上追加 always.deep_scan", () => {
+    const taskSimple = WORKFLOWS.find((w) => w.file === "task-simple.yaml")
+    const decl = taskSimple?.wf.stepMap.get("implement")?.step.must_do
+    expect(decl).toEqual(EXPECTED_SIMPLE_IMPLEMENT)
+  })
+
+  test("其余 3 份 workflow 的 implement 声明一致", () => {
+    const others = WORKFLOWS.filter((w) => w.file !== "task-simple.yaml")
+    expect(others).toHaveLength(3)
+    const decls = others.map(({ wf }) => wf.stepMap.get("implement")?.step.must_do)
     for (const decl of decls) {
       expect(decl).toEqual(EXPECTED.implement)
     }
-    // 四份两两相同（含键顺序无关的深比较）
     expect(new Set(decls.map((d) => JSON.stringify(d))).size).toBe(1)
   })
 

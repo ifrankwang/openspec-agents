@@ -34,6 +34,7 @@ phases:
             - static_analysis
             - unit_test
             - coverage
+            - deep_scan
             - behavior_surface
             - case_matrix
           backend:
@@ -62,6 +63,7 @@ phases:
           - "全部实现完成后先 git commit 再提交"
           - "提交前按已加载的质量门类 skill 完成本地构建验证并核对覆盖率门禁达标后再提交"
           - "提交前完成自检，自检结论并入 must_do_checks 逐项证据：每项检查须含执行命令与结果摘要（证据可核验，供审查者分级复验对照与核验申报），禁止仅报结论不附证据"
+          - "deep_scan 申报分流：有代码/配置变更时按已加载质量门类 skill 执行平台级全量深度扫描，扫描任务/报告标识、命中摘要与执行命令/结果摘要写入 must_do_checks 的 deep_scan 项（completed=true）；本轮确无代码/配置变更或仅注释/文档性变更时以 step 名首段 no_change、completed=false + 结构化 skip_reason 申报整体豁免；平台不可达/缺凭据等环境不可用情形以 completed=false + 结构化 skip_reason（category=env_unavailable）申报，不得以静态分析结果顶替；修复轮须重新申报 deep_scan；verdict=failed 轮次按现有短路处理"
           - "提交前按已加载的维度规范类 skill（style/architecture/performance/security/maintainability 能力类别）对本次变更文件逐项自检（聚焦本轮变更文件，不扩散全量代码），自检结论并入 must_do_checks 逐项 evidence；修复被驳回 issue 后再次提交前同样须按维度规范类 skill 对变更文件自检后再提交"
           - "自检须覆盖已加载的维度规范类 skill 的全部检查点，must_do_checks 按维度逐项列结论（通过/遗留及理由），禁止仅汇总工具检查结果"
           - "实施产出的部署注意点（数据/结构变更脚本执行、消息队列/缓存等中间件配置调整、新增配置项或功能开关、外部接口契约变化、依赖清单/构建配置变更（合并后需在主仓库重装依赖、重新构建））凡属规划文档（design.md/tasks.md/proposal.md/specs/）未记载的，随提交经 deployment_notes 参数逐条申报（每条一个注意点）；规划文档已记载的不重复申报；修复轮重新提交时保留既有部署注意点"
