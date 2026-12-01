@@ -202,6 +202,37 @@ describe("S8: orchestrator 分派视图", () => {
       expect(out).not.toContain("_agent")
     } finally { teardown(root) }
   })
+
+  test("有记录时回显复用句柄种类+值；无记录/非待分派 agent 不输出", async () => {
+    const { wt, root } = fresh()
+    try {
+      const { ctx } = await driveToQuality(wt, CID)
+      const out0 = await status.execute({ change_id: CID }, ctx.orch)
+      expect(out0).not.toContain("上次执行者的复用句柄")
+      // 登记一个待分派维度的复用句柄 → 视图回显种类+值，不生成实例名、不声称工具自动复用
+      await status.execute(
+        { change_id: CID, dispatch_sessions: [{ agent: "openspec-reviewer-style", kind: "name", handle: "style-runner-1" }] },
+        ctx.orch
+      )
+      const out = await status.execute({ change_id: CID }, ctx.orch)
+      expect(out).toContain("`openspec-reviewer-style` 上次执行者的复用句柄是 `name=style-runner-1`")
+      expect(out).toContain("按当前工具支持的方式接续；不支持则固定同一角色并带上轮要点")
+      expect(out).not.toContain("自动复用")
+      expect(out).not.toContain("developer-1")
+      // 兼容旧格式（纯字符串值）→ 直接回显值
+      mutateState(wt, (item) => { item.metadata["_dispatch_owners"] = { "openspec-reviewer-style": "legacy-sess" } })
+      const legacy = await status.execute({ change_id: CID }, ctx.orch)
+      expect(legacy).toContain("`openspec-reviewer-style` 上次执行者的复用句柄是 `legacy-sess`")
+      // 记录与待分派 agents 无关 → 不提示
+      mutateState(wt, (item) => { item.metadata["_dispatch_owners"] = { "openspec-developer": { kind: "name", handle: "dev-1" } } })
+      const notInAgents = await status.execute({ change_id: CID }, ctx.orch)
+      expect(notInAgents).not.toContain("上次执行者的复用句柄")
+      // 无记录 → 不提示
+      mutateState(wt, (item) => { item.metadata["_dispatch_owners"] = {} })
+      const noRecord = await status.execute({ change_id: CID }, ctx.orch)
+      expect(noRecord).not.toContain("上次执行者的复用句柄")
+    } finally { teardown(root) }
+  })
 })
 
 // ═══════════════════════════════════════════════════

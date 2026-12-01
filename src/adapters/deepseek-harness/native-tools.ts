@@ -144,7 +144,11 @@ export function buildNativeToolExecutes(
   return {
     opx_orch_init: wrap((args, ctx) => initExecute(args, ctx)),
     opx_orch_set_worktree: wrap((args, ctx) => setWorktreeExecute(args, ctx)),
-    opx_status: wrap((args, ctx) => statusExecute({ change_id: args.change_id as string }, ctx)),
+    opx_status: wrap((args, ctx) =>
+      statusExecute(
+        { change_id: args.change_id as string, dispatch_sessions: args.dispatch_sessions as any },
+        ctx,
+      )),
     opx_orch_complete_task_group: wrap((args, ctx) => completeTaskGroupExecute(args, ctx)),
     opx_orch_set_unattended: wrap((args, ctx) => setUnattendedExecute(args, ctx)),
     opx_agent_submit: wrap((args, ctx) => agentSubmitExecute(args, ctx)),

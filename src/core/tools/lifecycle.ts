@@ -2013,62 +2013,88 @@ export async function setWorktreeExecute(params: SetWorktreeParams, ctx: ToolCon
 
 export async function statusExecute(params: StatusParams, ctx: ToolContext): Promise<string> {
   const agent = ctx.agent
-  const state = await readStateByWorktree(ctx.worktree, params.change_id)
+  // dispatch_sessions 登记为写路径：仅编排视角显式携带时加锁读改写 _dispatch_owners；
+  // 未携带（或非编排视角调用）时保持纯只读快路径，行为与历史完全一致。
+  const dispatchSessions =
+    ctx.orchestrator === true && params.dispatch_sessions && params.dispatch_sessions.length > 0
+      ? params.dispatch_sessions
+      : null
+  const lockPath = dispatchSessions ? await getLockPath(ctx.worktree, params.change_id) : null
+  if (lockPath) await acquireLock(lockPath)
+  try {
+    const state = await readStateByWorktree(ctx.worktree, params.change_id)
 
-  if (!state) {
-    if (ctx.orchestrator) {
-      const diskWts = await discoverDiskWorktrees(ctx.worktree)
-      if (diskWts.length > 0) {
-        const lines = ["# 编排进度", "", "**状态文件**: 未初始化", "", "## 磁盘 Worktree（可恢复进度）", ""]
-        lines.push("| 分支 | 路径 |")
-        lines.push("|------|------|")
-        for (const w of diskWts) lines.push(`| ${w.branch} | \`${w.path}\` |`)
-        lines.push("")
-        lines.push("请用 question 工具询问用户确认恢复目标，然后调用 opx_orch_init(recovery=...)。")
-        return lines.join("\n")
+    if (!state) {
+      if (ctx.orchestrator) {
+        const diskWts = await discoverDiskWorktrees(ctx.worktree)
+        if (diskWts.length > 0) {
+          const lines = ["# 编排进度", "", "**状态文件**: 未初始化", "", "## 磁盘 Worktree（可恢复进度）", ""]
+          lines.push("| 分支 | 路径 |")
+          lines.push("|------|------|")
+          for (const w of diskWts) lines.push(`| ${w.branch} | \`${w.path}\` |`)
+          lines.push("")
+          lines.push("请用 question 工具询问用户确认恢复目标，然后调用 opx_orch_init(recovery=...)。")
+          return lines.join("\n")
+        }
+      }
+      return "编排会话尚未初始化。请先调用 opx_orch_init。"
+    }
+
+    const item = state.workItems.find((w) => w.id === `task:${state.taskGroupId}`)
+    if (!item) {
+      return "编排会话未就绪：找不到活跃任务组的工作项，请重新调用 opx_orch_init。"
+    }
+
+    // 无条件登记：仅凭「这个任务组这个角色上次登记的执行者是谁 + 现在要派谁」，
+    // 不读任何 verdict / step 状态；记录挂在活跃 task WorkItem 的 metadata 上，按任务组天然隔离。
+    // 值存 {kind, handle}：复用句柄种类+值由编排者按当前 harness 登记，工具不探测 harness、不硬编码种类。
+    if (dispatchSessions) {
+      const existing = item.metadata["_dispatch_owners"]
+      const owners: Record<string, { kind: string; handle: string }> =
+        existing && typeof existing === "object" && !Array.isArray(existing)
+          ? { ...(existing as Record<string, { kind: string; handle: string }>) }
+          : {}
+      for (const s of dispatchSessions) owners[s.agent] = { kind: s.kind, handle: s.handle }
+      item.metadata["_dispatch_owners"] = owners
+      await writeState(ctx.worktree, state)
+    }
+
+    // 单轨：一律由工作流引擎推荐（recommendForItem）渲染动态视图，按调用者角色分流
+    // 按 state.mode 选择 workflow 文件（simple → task-simple.yaml；旧 state 缺 mode 兜底 full）
+    const workflow = loadWorkflowFile(resolveWorkflowPath(state))
+    const rec = recommendForItem(item, workflow)
+    const tg = findTaskGroup(state, state.taskGroupId)
+    // 主仓库 openspec 污染诊断（56ddfe9 意图）：编排者分派视图展示主仓库污染，供编排者人工核对
+    const mainPollution = ctx.orchestrator ? await detectMainRepoPollution(ctx.worktree) : null
+    // tool review 检查点增量检测（A4）：full 的 verify_tool（reviewer-tool）与 simple 的 quality_review
+    // （合并审查者 openspec-reviewer）工作视图均按「检查点 → 当前 HEAD」区间变更分流。渲染层为同步函数，
+    // 此处预计算后经 WorkflowStatusViewOptions 传入。仅推荐分派对应 agent 时计算（verify_tool → reviewer-tool、
+    // quality_review → openspec-reviewer），其余角色/step 不产生额外 git 调用。
+    let toolChanges: DetectChangesResult | undefined
+    const changesEvidenceStep =
+      rec.status === "recommend" &&
+      rec.agents.includes(agent) &&
+      ((agentToReviewLayer(agent) === "tool" && rec.stepId === "verify_tool") ||
+        (agent === "openspec-reviewer" && rec.stepId === "quality_review"))
+    if (changesEvidenceStep) {
+      const wtPath = typeof item.metadata["worktree_path"] === "string" ? item.metadata["worktree_path"] : undefined
+      if (wtPath) {
+        const checkpoint =
+          typeof item.metadata["_tool_review_checkpoint"] === "string" ? item.metadata["_tool_review_checkpoint"] : undefined
+        const baseRef = typeof item.metadata["base_ref"] === "string" ? item.metadata["base_ref"] : undefined
+        // 独立审查 full 形态：审查锚点为全量代码库，返回全量哨兵（视图渲染「全量代码库」而非「未检出变更」）
+        const scopeFull = state.kind === "review" && state.reviewScope?.scopeType === "full"
+        toolChanges = await detectChanges(wtPath, { checkpoint, baseRef, scopeFull })
       }
     }
-    return "编排会话尚未初始化。请先调用 opx_orch_init。"
+    // 统计本 change 命中项目级跨 change 豁免清单的存量问题数（工具层降级时写入 exempted_hit 标记）
+    const exemptedHits = item.children.filter((c) => c.type === "issue" && c.metadata["exempted_hit"] !== undefined).length
+    // 渲染期豁免清单提示数据源：渲染前异步读取一次（renderChildIssue 为同步函数，清单条目以参数传入，不在循环内重复读）
+    const exemptionItems = (await readExemptions(ctx.worktree)).items
+    return renderWorkflowStatusView(item, workflow, rec, { agent, orchestrator: ctx.orchestrator, identityDeclared: ctx.identityDeclared }, { state, tg, mainPollution, toolChanges, exemptedHits, exemptionItems })
+  } finally {
+    if (lockPath) releaseLock(lockPath)
   }
-
-  const item = state.workItems.find((w) => w.id === `task:${state.taskGroupId}`)
-  if (!item) {
-    return "编排会话未就绪：找不到活跃任务组的工作项，请重新调用 opx_orch_init。"
-  }
-
-  // 单轨：一律由工作流引擎推荐（recommendForItem）渲染动态视图，按调用者角色分流
-  // 按 state.mode 选择 workflow 文件（simple → task-simple.yaml；旧 state 缺 mode 兜底 full）
-  const workflow = loadWorkflowFile(resolveWorkflowPath(state))
-  const rec = recommendForItem(item, workflow)
-  const tg = findTaskGroup(state, state.taskGroupId)
-  // 主仓库 openspec 污染诊断（56ddfe9 意图）：编排者分派视图展示主仓库污染，供编排者人工核对
-  const mainPollution = ctx.orchestrator ? await detectMainRepoPollution(ctx.worktree) : null
-  // tool review 检查点增量检测（A4）：full 的 verify_tool（reviewer-tool）与 simple 的 quality_review
-  // （合并审查者 openspec-reviewer）工作视图均按「检查点 → 当前 HEAD」区间变更分流。渲染层为同步函数，
-  // 此处预计算后经 WorkflowStatusViewOptions 传入。仅推荐分派对应 agent 时计算（verify_tool → reviewer-tool、
-  // quality_review → openspec-reviewer），其余角色/step 不产生额外 git 调用。
-  let toolChanges: DetectChangesResult | undefined
-  const changesEvidenceStep =
-    rec.status === "recommend" &&
-    rec.agents.includes(agent) &&
-    ((agentToReviewLayer(agent) === "tool" && rec.stepId === "verify_tool") ||
-      (agent === "openspec-reviewer" && rec.stepId === "quality_review"))
-  if (changesEvidenceStep) {
-    const wtPath = typeof item.metadata["worktree_path"] === "string" ? item.metadata["worktree_path"] : undefined
-    if (wtPath) {
-      const checkpoint =
-        typeof item.metadata["_tool_review_checkpoint"] === "string" ? item.metadata["_tool_review_checkpoint"] : undefined
-      const baseRef = typeof item.metadata["base_ref"] === "string" ? item.metadata["base_ref"] : undefined
-      // 独立审查 full 形态：审查锚点为全量代码库，返回全量哨兵（视图渲染「全量代码库」而非「未检出变更」）
-      const scopeFull = state.kind === "review" && state.reviewScope?.scopeType === "full"
-      toolChanges = await detectChanges(wtPath, { checkpoint, baseRef, scopeFull })
-    }
-  }
-  // 统计本 change 命中项目级跨 change 豁免清单的存量问题数（工具层降级时写入 exempted_hit 标记）
-  const exemptedHits = item.children.filter((c) => c.type === "issue" && c.metadata["exempted_hit"] !== undefined).length
-  // 渲染期豁免清单提示数据源：渲染前异步读取一次（renderChildIssue 为同步函数，清单条目以参数传入，不在循环内重复读）
-  const exemptionItems = (await readExemptions(ctx.worktree)).items
-  return renderWorkflowStatusView(item, workflow, rec, { agent, orchestrator: ctx.orchestrator, identityDeclared: ctx.identityDeclared }, { state, tg, mainPollution, toolChanges, exemptedHits, exemptionItems })
 }
 
 /**

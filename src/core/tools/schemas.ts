@@ -314,6 +314,28 @@ export const statusSchema: JSONSchema = {
   type: "object",
   properties: {
     change_id: { type: "string", minLength: 1, description: "change ID" },
+    dispatch_sessions: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          agent: { type: "string", minLength: 1, description: "角色标识" },
+          kind: {
+            type: "string",
+            minLength: 1,
+            description: "复用句柄种类，由当前 harness 决定（如 name / session_id / agentId / task_id）；自由字符串，不内置枚举以免绑死具体工具",
+          },
+          handle: {
+            type: "string",
+            minLength: 1,
+            description: "该角色本次执行者的复用句柄值，由编排者按当前 harness 传实际能用的值",
+          },
+        },
+        required: ["agent", "kind", "handle"],
+        additionalProperties: false,
+      },
+      description: "编排视角在子代理回报后登记本任务组该角色的执行者复用句柄（种类+值，由编排者按当前 harness 决定）；不传则纯只读",
+    },
   },
   required: ["change_id"],
   additionalProperties: false,

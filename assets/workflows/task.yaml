@@ -14,6 +14,7 @@ common:
     - "调用编排工具一律使用工具列表中的实际名称：DSH 下为 `opx_*` 原生名（无 `mcp__` 前缀），MCP 接入形态（如 Claude Code / Codex / ZCode）为 `mcp__<server>__*`（如 `mcp__opx__status`、`mcp__opx__agent_submit`）；若工具列表中没有这些工具且存在 `dev_tool_search`，先用 `dev_tool_search` 搜索 `opx` 并一次性解锁全部需要的工具（含 `todo_write`）；禁止用 shell 查找 opx/openspec/MCP 配置"
     - "首次调用 opx_status 前不要探查仓库结构或状态文件；工具未解锁时只用 dev_tool_search 解锁，解锁后立即调用 opx_status"
     - "调用 opx_status 获取动态上下文（{{worktree_path}}、变更范围、上轮会话摘要）"
+    - "同一任务组内优先接续上次执行该角色的执行者（期望/尽力复用，非保证）；具体接续提示（含该执行者上次登记的复用句柄种类与值）以 opx_status 分派视图为准；当前工具无法接续时固定同一角色并带上轮要点"
     - "按 Skill 加载清单逐项加载列出的 skill（不可跳步）并遵循其全部规范"
     - "逐项检视所有已加载 skill 的全部规范条目并确认满足（不满足则补做，不得跳过）；对维度规范类 skill 逐章节核对审查范围内代码"
     - "读取 `{{worktree_path}}/openspec/changes/{{change_id}}/` 下的相关文档：tasks.md（任务清单，按行内 `[spec:xxx]` 溯源定位 specs/ 下相关 spec.md）、design.md、proposal.md"

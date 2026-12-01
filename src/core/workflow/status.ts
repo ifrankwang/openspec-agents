@@ -457,6 +457,31 @@ function renderOrchestratorDispatch(
       if (agents.length > 1) {
         lines.push("（多子代理相互独立，可在单条消息中并排分派，无需串行等待）")
       }
+      // 执行者接续提示（软约束）：本任务组上次登记过该角色的执行者时，回显其复用句柄（种类+值），
+      // 由编排者按当前工具支持的方式接续；不绑 verdict / step 状态——来回修改时都要保留上下文。
+      // 句柄种类由编排者登记（如 name / session_id / agentId / task_id），工具不探测 harness、不生成实例名。
+      const owners =
+        typeof item.metadata["_dispatch_owners"] === "object" && item.metadata["_dispatch_owners"] !== null
+          ? (item.metadata["_dispatch_owners"] as Record<string, unknown>)
+          : {}
+      for (const a of agents) {
+        const owner = owners[a]
+        let handleText = ""
+        if (owner && typeof owner === "object" && !Array.isArray(owner)) {
+          const o = owner as { kind?: unknown; handle?: unknown }
+          if (typeof o.handle === "string" && o.handle !== "") {
+            handleText = typeof o.kind === "string" && o.kind !== "" ? `${o.kind}=${o.handle}` : o.handle
+          }
+        } else if (typeof owner === "string" && owner !== "") {
+          // 兼容旧格式（仅存会话标识）：无种类信息，直接回显值
+          handleText = owner
+        }
+        if (handleText) {
+          lines.push(
+            `♻️ \`${a}\` 上次执行者的复用句柄是 \`${handleText}\`（按当前工具支持的方式接续；不支持则固定同一角色并带上轮要点）。`
+          )
+        }
+      }
     }
   } else {
     // 防御出口：当前 step 存在 failed 残留 tag 但无待分派项 → 状态不一致。

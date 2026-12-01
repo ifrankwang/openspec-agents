@@ -396,3 +396,94 @@ describe("gap12 detectMainRepoPollution 抛错时 status 容错", () => {
     } finally { teardown(root) }
   })
 })
+
+// ════════════════════════════════════════════════════════════════
+//  gap13：dispatch_sessions 复用句柄登记（软约束：优先接续，不绑 verdict）
+// ════════════════════════════════════════════════════════════════
+
+describe("gap13 dispatch_sessions 执行者登记", () => {
+  test("编排视角带 dispatch_sessions → _dispatch_owners 落盘种类+值（与 verdict 无关）", async () => {
+    const { wt, root } = fresh()
+    try {
+      const { ctx } = await driveToQuality(wt, CID)
+      // 构造 implement=passed 的 state：旧实现靠 pending verdict 判定，此处仍能登记
+      rewriteItem(wt, (item) => { item.tags["implement:openspec-developer"] = "passed" })
+      await status.execute(
+        { change_id: CID, dispatch_sessions: [{ agent: "openspec-reviewer-style", kind: "name", handle: "style-runner-1" }] },
+        ctx.orch
+      )
+      const item = readItem(wt, CID)
+      expect(item.metadata["_dispatch_owners"]).toEqual({
+        "openspec-reviewer-style": { kind: "name", handle: "style-runner-1" },
+      })
+      expect(item.tags["implement:openspec-developer"]).toBe("passed")
+    } finally { teardown(root) }
+  })
+
+  test("同一角色再次登记覆盖旧句柄，多个 agent 合并写（种类自由字符串）", async () => {
+    const { wt, root } = fresh()
+    try {
+      const { ctx } = await driveToQuality(wt, CID)
+      await status.execute(
+        { change_id: CID, dispatch_sessions: [
+          { agent: "openspec-reviewer-style", kind: "name", handle: "style-runner-1" },
+          { agent: "openspec-reviewer-performance", kind: "task_id", handle: "task-abc" },
+        ] },
+        ctx.orch
+      )
+      await status.execute(
+        { change_id: CID, dispatch_sessions: [{ agent: "openspec-reviewer-style", kind: "session_id", handle: "sess-2" }] },
+        ctx.orch
+      )
+      expect(readItem(wt, CID).metadata["_dispatch_owners"]).toEqual({
+        "openspec-reviewer-style": { kind: "session_id", handle: "sess-2" },
+        "openspec-reviewer-performance": { kind: "task_id", handle: "task-abc" },
+      })
+    } finally { teardown(root) }
+  })
+
+  test("非编排视角携带 dispatch_sessions → 不写记录（纯只读快路径）", async () => {
+    const { wt, root } = fresh()
+    try {
+      const { ctx } = await driveToQuality(wt, CID)
+      await status.execute(
+        { change_id: CID, dispatch_sessions: [{ agent: "openspec-reviewer-style", kind: "name", handle: "unauth" }] },
+        ctx.dims["style"]
+      )
+      expect(readItem(wt, CID).metadata["_dispatch_owners"]).toBeUndefined()
+    } finally { teardown(root) }
+  })
+
+  test("不传 dispatch_sessions → 纯只读，无 _dispatch_owners 落盘", async () => {
+    const { wt, root } = fresh()
+    try {
+      const { ctx } = await driveToQuality(wt, CID)
+      await status.execute({ change_id: CID }, ctx.orch)
+      expect(readItem(wt, CID).metadata["_dispatch_owners"]).toBeUndefined()
+    } finally { teardown(root) }
+  })
+
+  test("按任务组隔离：组 1 登记不串到组 2", async () => {
+    const { wt, root } = fresh()
+    try {
+      const ctx = await setupToAnalyze(wt, CID)
+      await init.execute({ ...INIT_PROJECT_STACKS, change_id: CID, task_group_id: "1", mode: "full" }, ctx.orch)
+      await set_worktree.execute({ change_id: CID }, ctx.orch)
+      await status.execute(
+        { change_id: CID, dispatch_sessions: [{ agent: "openspec-developer", kind: "agentId", handle: "dev-agent-1" }] },
+        ctx.orch
+      )
+      expect(readItem(wt, CID, "1").metadata["_dispatch_owners"]).toEqual({
+        "openspec-developer": { kind: "agentId", handle: "dev-agent-1" },
+      })
+      // 切到组 2 后查 status，组 2 自身没有记录
+      await init.execute({ ...INIT_PROJECT_STACKS, change_id: CID, task_group_id: "2", mode: "full" }, ctx.orch)
+      await set_worktree.execute({ change_id: CID }, ctx.orch)
+      await status.execute({ change_id: CID }, ctx.orch)
+      expect(readItem(wt, CID, "2").metadata["_dispatch_owners"]).toBeUndefined()
+      expect(readItem(wt, CID, "1").metadata["_dispatch_owners"]).toEqual({
+        "openspec-developer": { kind: "agentId", handle: "dev-agent-1" },
+      })
+    } finally { teardown(root) }
+  })
+})

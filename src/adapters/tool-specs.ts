@@ -44,7 +44,7 @@ export const OPX_TOOL_SPECS: readonly OpxToolSpec[] = [
   {
     name: "opx_status",
     description:
-      "统一状态/上下文查询（只读为主）。按调用者角色路由：编排视角→统计+worktree；architect→架构裁决视图（待处理 blocker 与执行边界，仅 blocker 回退时呈现）；developer→worktree/boundary/task/issue；reviewer-tool→tool 层控件 issue；reviewer-task→task 验证状态；quality reviewer→自维度既有 issue。",
+      "统一状态/上下文查询（只读为主，编排视角可携带 dispatch_sessions 登记本任务组各角色的复用句柄）。按调用者角色路由：编排视角→统计+worktree+执行者接续提示；architect→架构裁决视图（待处理 blocker 与执行边界，仅 blocker 回退时呈现）；developer→worktree/boundary/task/issue；reviewer-tool→tool 层控件 issue；reviewer-task→task 验证状态；quality reviewer→自维度既有 issue。",
     schema: statusSchema,
   },
   {

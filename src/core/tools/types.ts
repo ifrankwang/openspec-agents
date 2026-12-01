@@ -63,6 +63,9 @@ export interface UnattendedParams {
 
 export interface StatusParams {
   change_id: string
+  /** 编排视角在子代理回报后登记本任务组该角色的复用句柄（角色 → 种类+值，由编排者按当前 harness 决定）；
+   *  非编排视角或不传时保持纯只读快路径。 */
+  dispatch_sessions?: Array<{ agent: string; kind: string; handle: string }>
 }
 
 export interface AgentSubmitParams {

@@ -35,7 +35,11 @@ interface ToolSpec {
 const TOOL_EXECUTORS: Record<string, (args: any, ctx: ToolContext) => Promise<string>> = {
   opx_orch_init: (args, ctx) => initExecute(args, ctx),
   opx_orch_set_worktree: (args, ctx) => setWorktreeExecute(args, ctx),
-  opx_status: (args, ctx) => statusExecute({ change_id: args.change_id }, ctx),
+  opx_status: (args, ctx) =>
+    statusExecute(
+      { change_id: args.change_id, dispatch_sessions: args.dispatch_sessions },
+      ctx,
+    ),
   opx_orch_complete_task_group: (args, ctx) => completeTaskGroupExecute(args, ctx),
   opx_orch_set_unattended: (args, ctx) => setUnattendedExecute(args, ctx),
   opx_agent_submit: (args, ctx) => agentSubmitExecute(args, ctx),
