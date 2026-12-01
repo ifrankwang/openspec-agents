@@ -246,6 +246,15 @@ artifacts:
           semantics consistent across paths (no missed blocking); this branch's
           mount point keeps the check off shared low-level actions (no wrongful
           blocking).
+        * Design-decision interview checklist (mandatory where applicable):
+          these decision types ALWAYS enter the frontier and MUST be put to
+          the user — the structure of any interface (including whether to
+          reuse an existing interface's structure), the file/artifact shape
+          of any export (sheet count, column headers, template), the boundary
+          semantics of bulk operations such as "select all", and whether a
+          new requirement should copy an existing similar capability. A
+          finding that such a capability exists is a fact; the choice to
+          copy it is a decision and needs a user verdict.
         * Integration boundaries: external systems, APIs, ports/adapters?
         * Architecture direction: propose 2-3 approaches with tradeoffs and a recommendation.
       - Round mechanics: each round asks every question whose prerequisites
@@ -255,10 +264,16 @@ artifacts:
         depends on one still open in this round belongs to a later round.
         Facts are yours to find (codebase, specs, tools) - never ask the
         user for anything you can look up yourself; the decisions are the
-        user's. Rounds continue until the frontier is empty: every branch
-        visited, no doubt left unresolved, nothing silently assumed, and
-        every related-surface survey entry carries a user-confirmed scoping
-        verdict.
+        user's. Classify before asking: for every candidate doubt found in
+        the investigation, first label it as either (a) an existing fact —
+        verifiable from code/specs, recorded with evidence, NOT a pending
+        decision — or (b) a new design decision — anything that changes the
+        external contract or key business semantics. Only (b) enters the
+        interview frontier and requires a user verdict; never convert a (b)
+        into an (a) by saying "same as existing X". Rounds continue until the
+        frontier is empty: every branch visited, no doubt left unresolved,
+        nothing silently assumed, and every related-surface survey entry
+        carries a user-confirmed scoping verdict.
       - Sequencing prohibition: while the interview is still open (the
         frontier is not empty, or any related-surface survey entry lacks a
         user-confirmed verdict), do NOT present the plan or a plan summary
@@ -310,6 +325,25 @@ artifacts:
            alters, the blocking condition, the exceptions and legitimate
            counter-examples that must be allowed, and the equivalent execution
            paths with the mount point of the check - each with its verdict.
+        Source labels (mandatory): tag every line of element 1 — and every
+        other line that states a design decision affecting the contract or
+        key business semantics — with exactly one of: [user-decided] (the
+        user explicitly chose it at the confirmation gate), [user-delegated]
+        (the user said "you decide" / authorized you to choose), [fact]
+        (verifiable from code/specs, with evidence), or [agent-inferred]
+        (a contract/semantics item that reached the summary WITHOUT a user
+        verdict). Labels follow decision authority, not sentence authorship:
+        implementation outline, related-surface verdicts, capability list
+        and rule-boundary verdicts drafted by you but confirmed by the user
+        on the whole summary count as [user-decided]; evidence-backed code
+        findings count as [fact]; only contract/semantics items the user
+        never ruled on count as [agent-inferred].
+        Authoring block (mandatory): no line tagged [agent-inferred] may be
+        used as a settled decision when authoring Phase 2 documents — such
+        a line must be sent back to the confirmation gate for a user verdict
+        first. Record the confirmation as a one-line anchor (the gate plus a
+        short quote of the user's own words), not a transcript of the
+        exchange.
         Present it as a
         plain message — do NOT use the question tool for this confirmation
         (the question tool belongs to the interview rounds, not to this
@@ -318,7 +352,8 @@ artifacts:
         direct user response to this summary. If the user requests changes,
         revise the summary and re-present; loop until the user explicitly
         confirms. Record the confirmed summary in clarify.md's Architecture
-        Direction section. "Too simple to need clarification" is not a
+        Direction section, including its source labels and the one-line
+        confirmation anchor. "Too simple to need clarification" is not a
         valid reason to skip; the clarify record may be short but must
         exist, and this confirmation step is still mandatory.
 
@@ -329,7 +364,9 @@ artifacts:
         place — superseded conclusions are not kept (e.g. when the
         responsibility for data formatting moves from backend to frontend,
         only the final owner remains). The clarify record is a snapshot of
-        final decisions, not an interview transcript.
+        final decisions, not an interview transcript. Where a recorded
+        conclusion is an evidence-backed finding rather than a user decision,
+        label it as such; do not present a finding as a settled design choice.
       - **Users & Scenarios (用户与场景)**: who uses it and in what situation,
         how often, what mis-operation they fear most, and what the user should
         be able to tell at a glance after this change. One sentence is enough
@@ -350,7 +387,11 @@ artifacts:
         (list only / detail only / both) with a one-line reason, plus the
         display / filter / sort necessity and payload cost when both. Each
         verdict is recorded here as a decision; when a later verdict supersedes
-        an earlier one, rewrite the entry in place. The judgement basis, default
+        an earlier one, rewrite the entry in place. Any placement that changes
+        the contract or key business semantics must carry a source label
+        ([user-decided] / [user-delegated] / [fact] / [agent-inferred]);
+        [agent-inferred] items must go back to the confirmation gate before
+        they are used as settled decisions. The judgement basis, default
         placement and exception argumentation live in the capability category's
         normative guidance, not here.
       - **Architecture Direction**: the crystallized approach, key decisions,
@@ -366,7 +407,11 @@ artifacts:
         this section in place — the superseded direction is not kept. The rule-boundary conclusions must appear here item by
         item for changes that add or alter a rule, validation or blocking
         check, or that introduce or reorder an execution path.
-        This is the HARD-GATE output.
+        The complete seven-element summary stays here as one piece with its
+        source labels inline; only items tagged [user-decided] or
+        [user-delegated] constitute confirmed decisions — items tagged
+        [fact] or [agent-inferred] do not, but remain inline so Phase 2 and
+        review read the full plan. This is the HARD-GATE output.
       - **Authoring Tier**: SIMPLE or COMPLEX with a one-line rationale
         (criteria in the Phase 2 complexity criteria above), recorded before
         authoring starts; SIMPLE means the orchestrating agent writes the
@@ -424,7 +469,11 @@ artifacts:
         split (which repository owns which part) must be stated.
       - **Contract Changes (契约变更点)**: per-endpoint API change list and
         per-field response placement; enforced by the contract-change rules in
-        openspec/config.yaml.
+        openspec/config.yaml. Every contract item here that changes the
+        contract or key business semantics must carry a source label
+        ([user-decided] / [user-delegated] / [fact] / [agent-inferred])
+        matching the confirmed plan in clarify.md; an [agent-inferred] item
+        is not a settled decision and must go back to the confirmation gate.
       - **Implementation Outline (实施逻辑)**: how the change plays out, step by
         step, in plain business language (人话) — where the data comes from,
         what validation and processing it goes through, where it lands, and
@@ -443,7 +492,11 @@ artifacts:
         handling), and the mount point of the check - plus one line per
         equivalent execution path with its verdict. The reasoning method lives
         in the Rule boundary branch of the clarify instruction; do not restate
-        it here.
+        it here. Rule-boundary conclusions that change the contract or key
+        business semantics must carry a source label
+        ([user-decided] / [user-delegated] / [fact] / [agent-inferred])
+        matching clarify.md; [agent-inferred] items must go back to the
+        confirmation gate before use.
       - **Capabilities**: Identify which specs will be created or modified:
         - **New Capabilities**: List capabilities being introduced. Each becomes a new `specs/<capability-path>/spec.md`. Use kebab-case for path segments you introduce (e.g., `user-auth` or `identity/user-auth`) and follow the project's existing spec organization.
         - **Modified Capabilities**: List existing capabilities whose REQUIREMENTS are changing. Only include if spec-level behavior changes (not just implementation details). Each needs a delta spec file. Use the exact existing path under `openspec/specs/`. Leave empty if no requirement changes.
@@ -528,7 +581,11 @@ artifacts:
 
       Format requirements:
       - Each requirement: `### Requirement: <name>` followed by description
-      - Use SHALL/MUST for normative requirements (avoid should/may)
+      - Use SHALL/MUST for normative requirements (avoid should/may). A SHALL
+        requirement that encodes a design decision affecting the contract or
+        key business semantics must rest on a source-labelled conclusion in
+        clarify.md ([user-decided] or [user-delegated]); do not present an
+        unconfirmed choice as a normative SHALL statement.
       - Each scenario: `#### Scenario: <name>` with WHEN/THEN format
       - **CRITICAL**: Scenarios MUST use exactly 4 hashtags (`####`). Using 3 hashtags or bullets will fail silently.
       - Every requirement MUST have at least one scenario.
@@ -690,7 +747,7 @@ artifacts:
       Sections:
       - **Context**: Only the current state and constraints needed to explain the approach. Reference the proposal for motivation instead of restating it (e.g., "See proposal.md - Why").
       - **Goals / Non-Goals**: What this design achieves and explicitly excludes. Don't restate the proposal's scope - add only design-level boundaries.
-      - **Decisions**: Key technical choices with rationale (why X over Y?). Include alternatives considered for each decision.
+      - **Decisions**: Key technical choices with rationale (why X over Y?). Include alternatives considered for each decision. Any decision here that changes the contract or key business semantics must carry a source label ([user-decided] / [user-delegated] / [fact] / [agent-inferred]) tracing back to the confirmed plan; [agent-inferred] items must go back to the confirmation gate before they are treated as settled.
       - **Data Model**: MANDATORY when the change involves persistence. Complete
         DDL (CREATE TABLE with columns, types, constraints), field descriptions,
         indexes, and audit fields. Follow the project's persistence conventions

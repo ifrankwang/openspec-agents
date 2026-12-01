@@ -12,7 +12,7 @@
 
 ## Decisions
 
-<!-- Key design decisions and rationale. For each: the choice, why, and alternatives considered. -->
+<!-- Key design decisions and rationale. For each: the choice, why, and alternatives considered. Any decision that changes the contract or key business semantics must carry a source label ([user-decided] / [user-delegated] / [fact] / [agent-inferred]); [agent-inferred] items are not settled and must go back to the confirmation gate. -->
 
 ## Data Model
 

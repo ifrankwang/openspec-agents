@@ -7,7 +7,12 @@
      append a superseded round or keep the superseded conclusion. Cover the
      dimensions below: problem & intent, users & scenarios, scope,
      related-surface survey, data model, business rules, rule boundary,
-     integration boundaries, architecture direction. Division of labour with
+     integration boundaries, architecture direction. Evidence-backed findings
+     are labelled [fact] (with evidence) and are not treated as user decisions;
+     any conclusion that changes the contract or key business semantics carries
+     a source label ([user-decided] / [user-delegated] / [fact] /
+     [agent-inferred]); [agent-inferred] items are not settled and must return
+     to the confirmation gate. Division of labour with
      Architecture Direction:
      this section records the per-question interview conclusions, while
      Architecture Direction records only the plan summary the user explicitly
@@ -53,7 +58,10 @@
 <!-- 响应字段新增/修改时逐字段记录用户裁定的归属端点与理由（仅列表 /
      仅详情 / 两者）；两者附展示/筛选/排序必要性与 payload 成本。判定基准、
      默认落点与例外论证以能力类别规范为准，此处只记结论；同一字段被后续
-     裁定取代时原地更新，不保留历史轮次。 -->
+     裁定取代时原地更新，不保留历史轮次。改变对外契约或关键业务语义的归属
+     结论须带来源标签（[user-decided] / [user-delegated] / [fact] /
+     [agent-inferred]）；标 [agent-inferred] 的项未拍板，不得作为已定结论，
+     须回确认门。 -->
 
 | 字段 | 归属端点（仅列表/仅详情/两者） | 理由 | 若两者：必要性与 payload 成本 |
 |---|---|---|---|
@@ -73,7 +81,13 @@
      asking for its confirmation mid-interview is forbidden, and the recommended
      answer attached to a question is not the plan). When the direction is
      reconfirmed, rewrite this section in place — the superseded direction is
-     not kept. This is
+     not kept. The complete summary stays here as one piece with source labels
+     inline ([user-decided] / [user-delegated] / [fact] / [agent-inferred]);
+     only [user-decided] and [user-delegated] items are confirmed decisions,
+     while [fact] and [agent-inferred] items remain inline but are not settled —
+     do not physically split the summary out of this section. Attach a one-line
+     confirmation anchor (the gate plus a short quote of the user's own words),
+     not a transcript of the exchange. This is
      the HARD-GATE output — proposal, specs, design, and tasks must stay consistent
      with what is recorded here. -->
 

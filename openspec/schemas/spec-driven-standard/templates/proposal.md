@@ -23,7 +23,10 @@
      新增/修改标记与兼容性影响。凡响应结构新增/修改字段，逐字段标注归属
      端点（仅列表 / 仅详情 / 两者）与理由，两者附展示/筛选/排序必要性与
      payload 成本。判定基准、默认落点与例外论证以能力类别规范为准，此处
-     只记结论与理由。泛写「有契约变更」不逐条展开视为 proposal 未完成。 -->
+     只记结论与理由。泛写「有契约变更」不逐条展开视为 proposal 未完成。
+      改变对外契约或关键业务语义的每项变更须带来源标签（[user-decided] /
+      [user-delegated] / [fact] / [agent-inferred]），与 clarify.md 已确认方案
+      一致；标 [agent-inferred] 的项未拍板，不得作为已定结论，须回确认门。 -->
 
 DDL（逐表逐列）：<!-- 表名 / 列名 / 类型 / 可空性 / 默认值 / 用途 -->
 
@@ -54,7 +57,10 @@ DDL（逐表逐列）：<!-- 表名 / 列名 / 类型 / 可空性 / 默认值 / 
      the equivalent-path list. The table form is required so each conclusion can
      be checked item by item. The reasoning method lives in the Rule boundary
      branch of the clarify instruction in schema.yaml - point there, do not
-     restate it here.
+     restate it here. Rule-boundary conclusions that change the contract or key
+     business semantics carry a source label ([user-decided] / [user-delegated]
+     / [fact] / [agent-inferred]) matching clarify.md; [agent-inferred] items
+     must go back to the confirmation gate.
 
      | 规则 | 该拦的条件 | 该放的例外与合法反例（附应有处理） | 判定挂载点 |
      |---|---|---|---|
