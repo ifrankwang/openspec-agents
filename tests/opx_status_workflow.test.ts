@@ -1113,7 +1113,7 @@ describe("simple 模式 quality_review：开发者必做项申报区块渲染（
     __setGitRunner(new FakeGitRunner())
     await driveToQualityReviewSimple(wt, {
       must_do_checks: (w: string, c: string) => [
-        { step: "compile", completed: true, evidence: "mvn compile 通过" },
+        { step: "compile", completed: true, evidence: "mvn compile 执行通过" },
         { step: "coverage", completed: false, skip_reason: '{"item":"coverage","category":"env_unavailable","adjudication":"env_unavailable","note":"覆盖率平台不可用"}' },
         ...fullMustDoChecks(w, c, "implement").filter((x) => x.step !== "compile" && x.step !== "coverage"),
       ],
@@ -1122,7 +1122,7 @@ describe("simple 模式 quality_review：开发者必做项申报区块渲染（
     const output = await status.execute({ change_id: CID }, makeCtx(REVIEWER, wt))
     expect(output).toContain("# ✅ 当前轮到你执行")
     expect(output).toContain("## 开发者必做项申报（implement）")
-    expect(output).toContain("**compile**：已完成 — mvn compile 通过")
+    expect(output).toContain("**compile**：已完成 — mvn compile 执行通过")
     expect(output).toContain("**coverage**：未完成 — 降级理由：")
     expect(output).toContain("覆盖率平台不可用")
 
@@ -1345,14 +1345,14 @@ describe("must_do_checks 按 step 分档存档：implement 申报 + quality_revi
     const root = `/tmp/wf-md-channel-b-${Date.now()}`
     const wt = freshWt(root)
     __setGitRunner(new FakeGitRunner())
-    await driveToQualityReviewWithChecks(wt, "dev 申报证据")
+    await driveToQualityReviewWithChecks(wt, "dev 申报证据：bun test 执行，逐项申报完成")
 
     await agent_submit.execute(
       { change_id: CID, step_id: "quality_review", verdict: "passed", verified_tasks: ["1", "2"] },
       makeCtx(REVIEWER, wt),
     )
     const byStep = taskItemOf(readStateSync(wt)).metadata["must_do_checks_by_step"] as any
-    expect(byStep["implement"][0].evidence).toBe("dev 申报证据")
+    expect(byStep["implement"][0].evidence).toBe("dev 申报证据：bun test 执行，逐项申报完成")
     expect(byStep["quality_review"].length).toBeGreaterThan(0)
 
     try { rmSync(root, { recursive: true, force: true }) } catch {}
@@ -1367,14 +1367,14 @@ describe("must_do_checks 按 step 分档存档：implement 申报 + quality_revi
     await agent_submit.execute(
       {
         change_id: CID, step_id: "verify_tool", verdict: "passed",
-        must_do_checks: fullMustDoChecks(wt, CID, "verify_tool", "UT 42/42 通过"),
+        must_do_checks: fullMustDoChecks(wt, CID, "verify_tool", "bun test 执行，UT 42/42 通过"),
       },
       makeCtx("openspec-reviewer-tool", wt),
     )
     const byStep = taskItemOf(readStateSync(wt)).metadata["must_do_checks_by_step"] as any
-    expect(byStep["verify_tool"][0].evidence).toBe("UT 42/42 通过")
+    expect(byStep["verify_tool"][0].evidence).toBe("bun test 执行，UT 42/42 通过")
     // 两个 step 各自成档：implement 档保留自己的证据，不被本 step 申报覆盖
-    expect(byStep["implement"][0].evidence).not.toBe("UT 42/42 通过")
+    expect(byStep["implement"][0].evidence).not.toBe("bun test 执行，UT 42/42 通过")
 
     try { rmSync(root, { recursive: true, force: true }) } catch {}
   })

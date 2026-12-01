@@ -606,8 +606,8 @@ export function installTestSkillEnv(): void {
 
 // ─── 必做项申报自动补申（存量用例免逐处构造） ───
 
-/** 自动补申的固定证据文案（值本身不被断言，只用于满足 completed=true 的证据非空要求）。 */
-export const AUTO_MUST_DO_EVIDENCE = "测试自动申报：按本 step 必做清单逐项执行完成（拒绝路径用例显式构造申报）"
+/** 自动补申的固定证据文案（值本身不被断言，只用于满足 evidence 最小校验：非空、非占位、≥15 字、含制品线索）。 */
+export const AUTO_MUST_DO_EVIDENCE = "测试自动申报：bun test 通过 1387 例（拒绝路径用例显式构造申报）"
 
 /** 补申豁免形态：提交内容只有单一「补交类」参数（只带 verified_tasks 或只带裁定参数），且该 agent
  *  在该 step 已经 passed。这类严格补交靠「无其他实质参数」成立（isSupplementOnly /

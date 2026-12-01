@@ -1,7 +1,7 @@
 import type { OrchestrateState } from "../types.ts"
 import type { ToolContext, AgentSubmitParams } from "./types.ts"
 import type { WorkItem, Severity, StepConfig } from "../workflow/types.ts"
-import { loadWorkflowFile, resolveWorkflowPath, type LoadedWorkflow } from "../workflow/loader.ts"
+import { loadWorkflowFile, resolveWorkflowPath, MUST_DO_CATALOG, type LoadedWorkflow } from "../workflow/loader.ts"
 import {
   submitForStep, adjudicateExempt, adjudicateRecheck, assertSubmitRouting, chainPassAdvance,
 } from "../workflow/submit.ts"
@@ -290,6 +290,9 @@ function buildIssueChild(nc: NonNullable<AgentSubmitParams["new_children"]>[numb
   if (nc.rule) child.metadata["rule"] = nc.rule
   if (nc.rule_keys && nc.rule_keys.length > 0) child.metadata["rule_keys"] = nc.rule_keys
   if (nc.root_cause_guess) child.metadata["root_cause_guess"] = nc.root_cause_guess
+  if (nc.tool_eligible !== undefined) child.metadata["tool_eligible"] = nc.tool_eligible
+  if (nc.rule_draft) child.metadata["rule_draft"] = nc.rule_draft
+  if (nc.verify_command) child.metadata["verify_command"] = nc.verify_command
   return child
 }
 
@@ -439,10 +442,10 @@ function handleImplementParams(item: WorkItem, params: AgentSubmitParams, mustDo
   // 必做清单门禁（implement 端）：只读本轮提交参数，不回落 metadata 存档——上一轮的申报不等于本轮通过。
   // blocker 分支已在上方 return，故 failed+blocker / blocker_updates 路径不进入本门禁。
   if (params.verdict === "passed" && mustDoContext) {
-    assertMustDoCoverage(mustDoContext.requiredItems, params.must_do_checks)
+    assertMustDoCoverage(mustDoContext.requiredItems, params.must_do_checks, MUST_DO_CATALOG)
   } else if (params.must_do_checks) {
     // 非 passed 路径不查覆盖度，但显式申报仍受格式约束（与 review 端同口径）。
-    assertMustDoCoverage([], params.must_do_checks)
+    assertMustDoCoverage([], params.must_do_checks, MUST_DO_CATALOG)
   }
   if (params.must_do_checks) {
     archiveMustDoChecks(item, "implement", params.must_do_checks)
@@ -626,10 +629,10 @@ function handleReviewParams(
   // 是高成本必做项的合法覆盖形态，仅限 workflow 指令白名单限定的高成本必做项（deep_scan）；低成本
   // 必做项必须实跑后申报（机制层只认 token 命中不区分形态，白名单口径在错误提示中明示）。
   if (params.verdict === "passed" && !opts.skipMustDoGate) {
-    assertMustDoCoverage(resolveStepMustDo(opts.step, opts.session), params.must_do_checks)
+    assertMustDoCoverage(resolveStepMustDo(opts.step, opts.session), params.must_do_checks, MUST_DO_CATALOG)
   } else if (params.must_do_checks) {
     // 非 passed / 补交豁免路径：不查覆盖度，但显式申报仍受格式约束（不留「申报了但无证据」的空转）。
-    assertMustDoCoverage([], params.must_do_checks)
+    assertMustDoCoverage([], params.must_do_checks, MUST_DO_CATALOG)
   }
 
   // 任务验证覆盖门禁（兜底）：verify_task / quality_review（任务验证归属 step）以 passed 提交时，
@@ -877,6 +880,18 @@ export async function agentSubmitExecute(params: AgentSubmitParams, ctx: ToolCon
         }
         if (nc.rule_keys.some((k) => !k || !k.trim())) {
           throw new Error(`new_children 中 issue "${nc.id}" 的 rule_keys 含空规则键，请填写有效规则键。`)
+        }
+      }
+      if (nc.tool_eligible === true) {
+        if (!nc.rule_draft || !nc.rule_draft.trim()) {
+          throw new Error(
+            `new_children 中 issue "${nc.id}" 声明 tool_eligible=true，必须附非空 rule_draft（可工具化问题的规则草案）。`
+          )
+        }
+        if (!nc.verify_command || !nc.verify_command.trim()) {
+          throw new Error(
+            `new_children 中 issue "${nc.id}" 声明 tool_eligible=true，必须附非空 verify_command（验证该规则的机器检查命令）。`
+          )
         }
       }
       if (sourceDim) {

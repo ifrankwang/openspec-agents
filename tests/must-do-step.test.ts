@@ -41,7 +41,7 @@ const SESSIONS = {
 /** 方案表：各语义 step 的期望分组（跨 workflow 一致性的事实基准）。 */
 const EXPECTED = {
   implement: {
-    always: ["compile", "format", "architecture", "static_analysis", "unit_test", "coverage", "behavior_surface", "case_matrix"],
+    always: ["compile", "format", "architecture", "static_analysis", "unit_test", "coverage", "behavior_surface", "case_matrix", "anti_slop_sedimentation"],
     backend: ["api_script", "api_execution", "chain_map"],
     frontend: ["e2e_script", "e2e_run"],
   },
@@ -73,7 +73,7 @@ const EXPECTED = {
 
 /** task-simple workflow implement 基准。 */
 const EXPECTED_SIMPLE_IMPLEMENT = {
-  always: ["compile", "format", "architecture", "static_analysis", "unit_test", "coverage", "deep_scan", "behavior_surface", "case_matrix"],
+  always: ["compile", "format", "architecture", "static_analysis", "unit_test", "coverage", "deep_scan", "behavior_surface", "case_matrix", "anti_slop_sedimentation"],
   backend: EXPECTED.implement.backend,
   frontend: EXPECTED.implement.frontend,
 } as const
@@ -85,7 +85,7 @@ describe("must-do 词表完整性", () => {
     const expectedIds = [
       "env", "compile", "format", "architecture", "static_analysis", "unit_test", "coverage",
       "deep_scan", "config_check", "api_script", "api_execution", "behavior_surface", "case_matrix",
-      "negative_probe", "e2e_script", "e2e_run", "chain_map", "dimension_skill_review",
+      "negative_probe", "e2e_script", "e2e_run", "chain_map", "dimension_skill_review", "anti_slop_sedimentation",
     ]
     expect(Object.keys(MUST_DO_CATALOG).sort()).toEqual([...expectedIds].sort())
   })

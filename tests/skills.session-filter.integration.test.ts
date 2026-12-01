@@ -188,9 +188,9 @@ describe("会话项目栈过滤集成（真实 skill 索引 + opx_status）", ()
           verdict: "passed",
           verified_tasks: ["1", "2", "3"],
           must_do_checks: [
-            { step: "behavior_surface: 行为面清单", completed: true, evidence: "测试证据" },
-            { step: "case_matrix: 用例矩阵", completed: true, evidence: "测试证据" },
-            { step: "negative_probe: 探针记录", completed: true, evidence: "测试证据" },
+            { step: "behavior_surface: 行为面清单", completed: true, evidence: "bun test 执行通过，测试证据完整" },
+            { step: "case_matrix: 用例矩阵", completed: true, evidence: "bun test 执行通过，测试证据完整" },
+            { step: "negative_probe: 探针记录", completed: true, evidence: "bun test 执行通过，测试证据完整" },
           ],
         },
         ctx.taskR,

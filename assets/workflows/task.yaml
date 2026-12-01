@@ -68,6 +68,7 @@ phases:
             - coverage
             - behavior_surface
             - case_matrix
+            - anti_slop_sedimentation
           backend:
             - api_script
             - api_execution
@@ -91,6 +92,7 @@ phases:
           - "issue 指向文件的目录已并入执行边界，修复这些文件（含回归引入问题）不算越界；issue 的 file 字段指向 openspec/changes/ 下文档时，按该 issue 要求修复对应文档同样不算越界（仅限该 issue 指定文件，不得扩大范围）；可按 issue 的 suggestion 直接执行修复；reviewer 的 boundary_expansion 已并入边界"
           - "按视图 Issue 清单分类实施：Low+ 必办，Info 建议修复不阻塞提交"
           - "对修复未过次数≥2 的 issue 须先完成 5-Why 根因分析再动手，不得跳过分析直接改代码"
+          - "本轮是否把可工具化的教训沉淀为机器检查，不可工具化的说明理由；与既有『问题修复未过两次先做 5-Why』区分——那条管返工，这条管沉淀"
           - "全部实现完成后先 git commit 再提交（未提交内容会被工具拒绝）"
           - "提交前按已加载的质量门类 skill 完成本地构建验证并核对覆盖率门禁达标后再提交"
           - "提交前完成自检，自检结论并入 must_do_checks 逐项证据"
@@ -216,7 +218,7 @@ phases:
           - "维度规范逐 skill 核对的锚点为变更范围（本轮 diff/变更文件及既有代码中该 skill 规范对应的违规面），复核轮不因聚焦收敛而豁免逐 skill 核对申报；dimension_skill_review 申报不受 no_change 整体豁免覆盖"
           - "审查新 issue 前先查看视图「待复核」区块中的既有 issue（仅本维度报源），避免语义重复"
           - "当发现修复需要调整 openspec/changes/ 下文档时，所报 issue 的 file 字段必须指向目标文档"
-          - "报本维度新 issue 前先判断该问题能否通过调整确定性质量扫描工具配置（规则收紧/新增规则/配置增强）统一收敛：可工具化 → 双报业务 issue（file=违规现场）与工具改进 issue（file=规则/配置文件，suggestion 含规则草案+验证命令，末尾标 [tool_eligible]，且与业务 issue 同维度），两条 file 不同、方案不同，不构成语义重复，必须双报；工具改进 issue 目标文件在执行边界外时附 boundary_expansion（仅 verdict=failed 时可附）；不可工具化 → 仅报业务 issue。工具化判断细节与规则草案模板遵循已加载的工具改进类 skill，未加载工具改进类 skill 时仅报业务 issue、跳过工具改进环节；提交时在 must_do_checks 中记录工具化判断结论"
+          - "报本维度新 issue 前先判断该问题能否通过调整确定性质量扫描工具配置（规则收紧/新增规则/配置增强）统一收敛：可工具化 → 双报业务 issue（file=违规现场）与工具改进 issue（file=规则/配置文件，suggestion 含规则草案+验证命令，且该工具改进 issue 填 tool_eligible=true 并附 rule_draft 与 verify_command，与业务 issue 同维度），两条 file 不同、方案不同，不构成语义重复，必须双报；工具改进 issue 目标文件在执行边界外时附 boundary_expansion（仅 verdict=failed 时可附）；不可工具化 → 仅报业务 issue。工具化判断细节与规则草案模板遵循已加载的工具改进类 skill，未加载工具改进类 skill 时仅报业务 issue、跳过工具改进环节；提交时在 must_do_checks 中记录工具化判断结论"
           - "复核自己报的本维度已修复待复核（review 态）issue：通过置 done，不通过驳回（附驳回原因，issue 回待修复并累计修复未过次数）"
           - "对视图「待裁定是否可豁免」区块中的豁免申请经 exempt_adjudications 裁定（dismissed/rejected）"
           - "提交 opx_agent_submit，必带 verdict 与 must_do_checks（本 step 必做项申报）"

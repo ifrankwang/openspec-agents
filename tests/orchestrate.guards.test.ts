@@ -344,13 +344,13 @@ describe("G6. verify_task 覆盖门禁与 must_do_checks 申报", () => {
       await agent_submit.execute(
         {
           change_id: CID, step_id: "verify_task", verdict: "passed", verified_tasks: taskIdsOf(readItem(wt, CID)),
-          must_do_checks: fullMustDoChecks(wt, CID, "verify_task", "BUILD SUCCESS"),
+          must_do_checks: fullMustDoChecks(wt, CID, "verify_task", "mvn compile 执行，BUILD SUCCESS"),
         },
         makeCtx("openspec-reviewer-task", wt)
       )
       const steps = metaOf(readItem(wt, CID), "must_do_checks_by_step")["verify_task"]
       expect(steps.length).toBeGreaterThan(0)
-      expect(steps[0].evidence).toBe("BUILD SUCCESS")
+      expect(steps[0].evidence).toBe("mvn compile 执行，BUILD SUCCESS")
     } finally { teardown(root) }
   })
 
@@ -886,13 +886,13 @@ describe("G18. verify_tool must_do_checks 申报存档", () => {
       await agent_submit.execute(
         {
           change_id: CID, step_id: "verify_tool", verdict: "passed",
-          must_do_checks: fullMustDoChecks(wt, CID, "verify_tool", "UT 42/42 通过"),
+          must_do_checks: fullMustDoChecks(wt, CID, "verify_tool", "bun test 执行，UT 42/42 通过"),
         },
         ctx.toolR
       )
       const archived = metaOf(readItem(wt, CID), "must_do_checks_by_step")["verify_tool"]
       expect(archived.length).toBeGreaterThan(0)
-      expect(archived[0].evidence).toBe("UT 42/42 通过")
+      expect(archived[0].evidence).toBe("bun test 执行，UT 42/42 通过")
     } finally { teardown(root) }
   })
 })

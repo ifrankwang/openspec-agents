@@ -105,6 +105,9 @@ export interface AgentSubmitParams {
     rule?: string
     rule_keys?: string[]
     root_cause_guess?: string
+    tool_eligible?: boolean
+    rule_draft?: string
+    verify_command?: string
   }>
   execution_boundary?: {
     allowed_directories: string[]

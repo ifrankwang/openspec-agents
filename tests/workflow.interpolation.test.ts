@@ -438,7 +438,7 @@ describe("step 操作层指引补全", () => {
     expect(out).toContain("报本维度新 issue 前先判断该问题能否通过调整确定性质量扫描工具配置")
     expect(out).toContain("可工具化")
     expect(out).toContain("工具改进 issue")
-    expect(out).toContain("[tool_eligible]")
+    expect(out).toContain("填 tool_eligible=true 并附 rule_draft 与 verify_command")
     expect(out).toContain("禁止运行确定性工具检查（包括但不限于 linter/formatter/静态分析/编译/测试/架构约束检查等）")
     // 追加澄清句不破坏原文匹配（运行权归 tool review 层）
     expect(out).toContain("运行权归 tool review 层，本约束不排斥基于已加载 skill 做工具化可行性判断并提交工具改进 issue")

@@ -25,7 +25,7 @@
  * （见 NO_CHANGE_EXEMPTED_ITEMS），声明整体豁免时仍须单独申报该项。
  */
 import { MUST_DO_ALWAYS_KEY } from "../workflow/loader.ts"
-import type { StepMustDoGroups } from "../workflow/types.ts"
+import type { MustDoCatalog, StepMustDoGroups } from "../workflow/types.ts"
 import type { SessionStacks } from "../../skills/stacks.ts"
 
 /** 裁定方式枚举：用户答复 / 无人值守自动降级 / 环境不可用（须附尝试记录）。 */
@@ -211,28 +211,84 @@ function uncoveredUnderNoChange(must: string[], list: MustDoCheck[]): string[] {
   return must.filter((m) => NO_CHANGE_EXEMPTED_ITEMS.includes(m as never) && !covered.has(m))
 }
 
+/** evidence 占位串黑名单：trim + 小写后全串相等才命中（不模糊匹配，避免误伤「无链路的声明 + 依据」等合法表述）。 */
+export const PLACEHOLDER_EVIDENCE = new Set([
+  "无", "略", "已完成", "done", "ok", "通过", "同上", "n/a", "na", "-", "--", "无证据", "未知", "todo", "tbd",
+])
+/** evidence 最小长度：低于此长度的串无法承载「命令 + 结果摘要」口径。 */
+export const MIN_EVIDENCE_LENGTH = 15
+
+/** 可机器判定的制品线索正则：命令、文件路径、数字/计数、百分比或版本。 */
+const ARTIFACT_CUE: Record<string, RegExp> = {
+  command: /\b(bun|npm|pnpm|yarn|mvn|gradle|tsc|pytest|test|build|run|check|curl|docker|git)\b|\$\s|`[^`]+`/i,
+  file_path: /(?:^|\s)[\w.\-/]+\.(?:ts|tsx|js|jsx|java|md|yaml|yml|json|xml|py|sh|log|html|css)(?:\b|:)/i,
+  number: /\b\d+(?:\.\d+)*(?:%|\s*(?:个|条|项|次|用例| violations?| pass(?:ed)?| fail(?:ed)?))?\b/i,
+  result_summary: /\d|通过|失败|命中|违规|成功|pass|fail|violation|error|warning/i,
+}
+
 /**
- * 校验 must_do_checks 每条申报的完成口径：completed=true 必须附非空 evidence；
- * completed=false 必须带合法结构化 skip_reason。不合法即抛错（中文，指明条目与原因）。
- * 与是否有必做清单无关——显式申报即受格式约束，避免「申报了但无证据」的空转。
+ * 证据最小校验第一层（硬）：非空、非占位串、trim 后长度 ≥ 15。命中即抛中文错误，提示按该必做项证据口径补全。
  */
-export function assertMustDoChecksFormat(checks: MustDoCheck[]): void {
+function assertEvidenceBasics(stepTokenName: string, evidence: string | undefined): asserts evidence is string {
+  if (typeof evidence !== "string" || evidence.trim() === "") {
+    throw new Error(
+      `必做项 "${stepTokenName}" 标记为已完成但未提供证据（evidence）。` +
+      `completed=true 的申报必须附执行命令与结果摘要，未执行的项请置 completed=false 并附结构化 skip_reason。`
+    )
+  }
+  const normalized = evidence.trim().toLowerCase()
+  if (PLACEHOLDER_EVIDENCE.has(normalized)) {
+    throw new Error(
+      `必做项 "${stepTokenName}" 的 evidence 是占位串 "${evidence.trim()}"，不构成证据。` +
+      `请按该必做项的 evidence 口径补全执行命令与结果摘要。`
+    )
+  }
+  if (evidence.trim().length < MIN_EVIDENCE_LENGTH) {
+    throw new Error(
+      `必做项 "${stepTokenName}" 的 evidence 过短（不足 ${MIN_EVIDENCE_LENGTH} 字），无法承载可核验的执行记录。` +
+      `请按该必做项的 evidence 口径补全命令、文件路径与结果摘要。`
+    )
+  }
+}
+
+/** 第二层（与词表口径对齐）：evidence_checks 声明的制品线索类型至少命中一个；未声明或未知类型不设软约束。 */
+function assertEvidenceArtifactCues(
+  stepTokenName: string,
+  evidence: string,
+  checks: readonly string[] | undefined,
+): void {
+  if (!checks || checks.length === 0) return
+  const patterns = checks.map((k) => ARTIFACT_CUE[k]).filter((p): p is RegExp => p !== undefined)
+  if (patterns.length === 0) return
+  if (!patterns.some((p) => p.test(evidence))) {
+    throw new Error(
+      `必做项 "${stepTokenName}" 的 evidence 未命中词表声明的可验证制品线索（${checks.join("、")}）。` +
+      `请按该必做项的 evidence 口径补上命令、文件路径或数字/结果摘要，不要用无法核验的措辞替代。`
+    )
+  }
+}
+
+/**
+ * 校验 must_do_checks 每条申报的完成口径：
+ * - completed=true：第一层硬校验（非空、非占位、≥15 字）；传 catalog 时按词表 evidence_checks 追加第二层制品线索校验；
+ * - completed=false：必须带合法结构化 skip_reason（第三层，no_change 整体豁免照旧）；
+ * 不合法即抛错（中文，指明条目与原因）。与是否有必做清单无关——显式申报即受格式约束。
+ * catalog 不传时退化为只做第一层，保持存量测试兼容；软约束不会被冒充成硬保证。
+ */
+export function assertMustDoChecksFormat(checks: MustDoCheck[], catalog?: MustDoCatalog): void {
   for (const c of checks) {
+    const token = stepToken(c.step)
     if (c.completed) {
-      if (typeof c.evidence !== "string" || c.evidence.trim() === "") {
-        throw new Error(
-          `必做项 "${stepToken(c.step)}" 标记为已完成但未提供证据（evidence）。` +
-          `completed=true 的申报必须附执行命令与结果摘要，未执行的项请置 completed=false 并附结构化 skip_reason。`
-        )
-      }
+      assertEvidenceBasics(token, c.evidence)
+      assertEvidenceArtifactCues(token, c.evidence, catalog?.[token]?.evidence_checks)
       continue
     }
     if (!c.skip_reason) {
-      throw new Error(`必做项 "${stepToken(c.step)}" 标记为未完成但未提供跳过原因（skip_reason）。`)
+      throw new Error(`必做项 "${token}" 标记为未完成但未提供跳过原因（skip_reason）。`)
     }
     const parsed = parseSkipReason(c.skip_reason)
     if (!parsed.ok) {
-      throw new Error(`必做项 "${stepToken(c.step)}" 的 skip_reason 格式不合法：${parsed.error}`)
+      throw new Error(`必做项 "${token}" 的 skip_reason 格式不合法：${parsed.error}`)
     }
   }
 }
@@ -242,11 +298,16 @@ export function assertMustDoChecksFormat(checks: MustDoCheck[]): void {
  * - requiredItems 为当前 step 的生效清单（resolveStepMustDo 产出，调用方按会话项目栈传入）；
  * - requiredItems 为空 → 只校验申报格式（无清单的 step 不设覆盖门槛，不误伤）；
  * - 含 no_change 整体豁免声明 → 豁免清单内必做项（豁免事实核对由调用方按 diff 能力执行），
- *   但 NO_CHANGE_EXEMPTED_ITEMS 中的核对类项不被豁免，仍须单独申报。
+ *   但 NO_CHANGE_EXEMPTED_ITEMS 中的核对类项不被豁免，仍须单独申报；
+ * - catalog 可选：传入时按词表 evidence_checks 追加制品线索校验（与证据词表口径对齐），不传时只做通用最小校验。
  */
-export function assertMustDoCoverage(requiredItems: string[], checks: MustDoCheck[] | undefined): void {
+export function assertMustDoCoverage(
+  requiredItems: string[],
+  checks: MustDoCheck[] | undefined,
+  catalog?: MustDoCatalog,
+): void {
   const list = checks ?? []
-  assertMustDoChecksFormat(list)
+  assertMustDoChecksFormat(list, catalog)
   if (requiredItems.length === 0) return
   if (hasNoChangeDeclaration(list)) {
     const missing = uncoveredUnderNoChange(requiredItems, list)

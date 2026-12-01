@@ -47,9 +47,9 @@ function useItems(items: string[]): void {
 }
 
 const FULL_CHECKS = [
-  { step: "compile", completed: true, evidence: "BUILD SUCCESS" },
-  { step: "static_analysis", completed: true, evidence: "0 violations" },
-  { step: "deep_scan", completed: true, evidence: "quality gate OK" },
+  { step: "compile", completed: true, evidence: "mvn compile 执行，BUILD SUCCESS" },
+  { step: "static_analysis", completed: true, evidence: "mvn pmd:check 执行，0 violations" },
+  { step: "deep_scan", completed: true, evidence: "SonarQube 扫描执行完成，quality gate OK" },
 ]
 
 const REASONS_ALL = [
@@ -205,7 +205,7 @@ describe("uncoveredMustDo / resolveStepMustDo", () => {
     }
     const backend = { project_stacks: ["backend"], project_frameworks: ["java"] }
     const frontend = { project_stacks: ["frontend"], project_frameworks: ["vue"] }
-    const onlyAlways = [{ step: "compile", completed: true, evidence: "e" }]
+    const onlyAlways = [{ step: "compile", completed: true, evidence: "bun run build 通过" }]
 
     // backend 会话：api 项是必做，e2e 项根本不进生效清单
     expect(uncoveredMustDo(step, onlyAlways, backend)).toEqual(["api_script", "api_execution"])
@@ -225,6 +225,49 @@ describe("assertMustDoCoverage 申报格式与覆盖度", () => {
   test("completed=true 空串 evidence → 拒绝", () => {
     expect(() => assertMustDoCoverage(["compile"], [{ step: "compile", completed: true, evidence: "   " }]))
       .toThrow(/未提供证据（evidence）/)
+  })
+
+  test("evidence 占位串（全串相等 + trim/小写）→ 拒绝；含占位词但非全串相等的合法表述不误伤", () => {
+    for (const token of ["无", "略", "已完成", "done", " OK ", "通过", "同上", " N/A ", "na"]) {
+      expect(() => assertMustDoCoverage(["compile"], [{ step: "compile", completed: true, evidence: token }]))
+        .toThrow(/占位串/)
+    }
+    expect(() => assertMustDoCoverage(["chain_map"], [
+      { step: "chain_map", completed: true, evidence: "无跨接口链路：仅单接口 GET /users，依据 design.md 第 3 节" },
+    ])).not.toThrow()
+  })
+
+  test("evidence trim 后长度 < 15 → 拒绝", () => {
+    expect(() => assertMustDoCoverage(["compile"], [{ step: "compile", completed: true, evidence: "ok 构建过" }]))
+      .toThrow(/过短/)
+  })
+
+  test("合法 evidence（命令 + 结果摘要）→ 通过", () => {
+    expect(() => assertMustDoCoverage(["compile"], [
+      { step: "compile", completed: true, evidence: "bun run typecheck 通过，0 error；tsc --noEmit 成功" },
+    ])).not.toThrow()
+  })
+
+  test("词表 evidence_checks 第二层：声明 command/result_summary 却无制品线索 → 拒绝；命中线索 → 通过", () => {
+    const catalog = {
+      anti_slop_sedimentation: { description: "d", evidence: "e", evidence_checks: ["command", "result_summary"] },
+    }
+    expect(() => assertMustDoCoverage(["anti_slop_sedimentation"], [
+      { step: "anti_slop_sedimentation", completed: true, evidence: "本轮无可沉淀的机器检查，理由见 issue 记录" },
+    ], catalog)).toThrow(/可验证制品线索/)
+    expect(() => assertMustDoCoverage(["anti_slop_sedimentation"], [
+      { step: "anti_slop_sedimentation", completed: true, evidence: "bun test 通过 1387 例，规则草案见 issue" },
+    ], catalog)).not.toThrow()
+    // 未传 catalog 时退化为只做第一层（存量用例兼容）
+    expect(() => assertMustDoCoverage(["anti_slop_sedimentation"], [
+      { step: "anti_slop_sedimentation", completed: true, evidence: "本轮无可沉淀的机器检查，理由见 issue 记录" },
+    ])).not.toThrow()
+  })
+
+  test("completed=false + 合法 skip_reason → 不走 evidence 最小校验（退路保留）", () => {
+    expect(() => assertMustDoCoverage(["compile"], [
+      { step: "compile", completed: false, skip_reason: JSON.stringify(REASONS_ALL[0]) },
+    ])).not.toThrow()
   })
 
   test("completed=false 无 skip_reason → 拒绝", () => {
@@ -249,12 +292,13 @@ describe("assertMustDoCoverage 申报格式与覆盖度", () => {
   })
 
   test("漏项 → 拒绝并列出缺项", () => {
-    expect(() => assertMustDoCoverage(["compile", "deep_scan"], [{ step: "compile", completed: true, evidence: "e" }]))
+    expect(() => assertMustDoCoverage(["compile", "deep_scan"], [{ step: "compile", completed: true, evidence: "bun run build 通过" }]))
       .toThrow(/deep_scan/)
   })
 
-  test("no_change 声明 → 覆盖度整体豁免（格式仍需合法）", () => {
+  test("no_change 声明 → 覆盖度整体豁免（格式仍需合法，新必做项同样随豁免跳过）", () => {
     expect(() => assertMustDoCoverage(["compile", "deep_scan"], [NO_CHANGE_CHECK])).not.toThrow()
+    expect(() => assertMustDoCoverage(["compile", "anti_slop_sedimentation"], [NO_CHANGE_CHECK])).not.toThrow()
     expect(() => assertMustDoCoverage(["compile"], [{ step: "no_change", completed: false }])).toThrow(/跳过原因/)
   })
 
@@ -299,12 +343,12 @@ describe("assertMustDoCoverage 申报格式与覆盖度", () => {
 
   test("无 no_change 声明时 dimension_skill_review 与其他必做项同口径逐项覆盖", () => {
     const checks = [
-      { step: "compile", completed: true, evidence: "e" },
-      { step: "dimension_skill_review", completed: true, evidence: "逐 skill 核对结论" },
+      { step: "compile", completed: true, evidence: "bun run build 通过" },
+      { step: "dimension_skill_review", completed: true, evidence: "逐 skill 核对结论：3 个 skill 全部核对完成" },
     ]
     expect(uncoveredMustDo({ must_do: { always: ["compile", "dimension_skill_review"] } }, checks)).toEqual([])
     expect(() => assertMustDoCoverage(["compile", "dimension_skill_review"], [
-      { step: "compile", completed: true, evidence: "e" },
+      { step: "compile", completed: true, evidence: "bun run build 通过" },
     ])).toThrow(/dimension_skill_review/)
   })
 })
@@ -452,7 +496,7 @@ describe("review 端 verify_tool 必做项门禁", () => {
       await agent_submit.execute(
         {
           change_id: CID, step_id: "verify_task", verdict: "passed", verified_tasks: ["1", "2", "3"],
-          must_do_checks: fullMustDoChecks(wt, CID, "verify_task", "独立核验完成"),
+          must_do_checks: fullMustDoChecks(wt, CID, "verify_task", "独立核验完成：逐项核对行为面与用例矩阵，结论通过"),
         },
         makeCtx("openspec-reviewer-task", wt),
       )

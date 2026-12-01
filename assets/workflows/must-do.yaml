@@ -58,3 +58,7 @@ items:
   dimension_skill_review:
     description: 按已加载的维度规范类 skill 逐章节核对审查范围内代码，逐 skill 申报核对结论
     evidence: 逐 skill 的核对清单（skill 名 + 核对章节 + 核对文件范围）与命中/未命中结论，命中项须已报 issue
+  anti_slop_sedimentation:
+    description: 本轮教训是否已沉淀为可复跑的机器检查，或说明为何无法沉淀
+    evidence: 沉淀结论 + 规则草案/验证命令，或不可工具化的具体理由
+    evidence_checks: [command, result_summary]

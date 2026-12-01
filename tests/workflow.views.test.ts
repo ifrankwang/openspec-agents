@@ -294,11 +294,11 @@ describe("renderDevMustDoDeclaration 开发者必做项申报渲染", () => {
 
   test("多项申报（完成 + 未完成）→ 逐项渲染必做项、状态与证据/降级理由", () => {
     const out = renderDevMustDoDeclaration(archive([
-      { step: "compile", completed: true, evidence: "mvn compile 通过" },
+      { step: "compile", completed: true, evidence: "mvn compile 执行通过" },
       { step: "coverage", completed: false, skip_reason: '{"item":"coverage","category":"env_unavailable","adjudication":"env_unavailable","note":"平台不可用"}' },
     ])).join("\n")
     expect(out).toContain("## 开发者必做项申报（implement）")
-    expect(out).toContain("**compile**：已完成 — mvn compile 通过")
+    expect(out).toContain("**compile**：已完成 — mvn compile 执行通过")
     expect(out).toContain("**coverage**：未完成 — 降级理由：")
     expect(out).toContain("平台不可用")
   })

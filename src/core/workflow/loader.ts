@@ -104,9 +104,11 @@ export function loadWorkflowFile(filePath: string): LoadedWorkflow {
 interface RawCatalogItem {
   description?: unknown
   evidence?: unknown
+  evidence_checks?: unknown
 }
 
-/** 解析 must-do 词表 YAML：顶层 items 为 id → { description, evidence }，两字段均必填非空。 */
+/** 解析 must-do 词表 YAML：顶层 items 为 id → { description, evidence }，两字段均必填非空；
+ *  evidence_checks 可选，声明时须为非空字符串数组（可机器判定的制品线索类型）。 */
 export function loadMustDoCatalog(yamlText: string): MustDoCatalog {
   let raw: unknown
   try {
@@ -129,6 +131,11 @@ export function loadMustDoCatalog(yamlText: string): MustDoCatalog {
     catalog[id] = {
       description: expectString(value.description, `items.${id}.description`),
       evidence: expectString(value.evidence, `items.${id}.evidence`),
+      ...(value.evidence_checks !== undefined
+        ? {
+            evidence_checks: expectStringArray(value.evidence_checks, `items.${id}.evidence_checks`),
+          }
+        : {}),
     }
   }
   if (Object.keys(catalog).length === 0) fail("must-do 词表非法：items 不得为空（必做项词表至少一条）")

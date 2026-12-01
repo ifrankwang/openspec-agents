@@ -289,8 +289,8 @@ describe("simple 模式端到端：验证分流（必做项申报视图化 + dee
       // ① dev implement passed 携带必做项申报（deep_scan 证据即 reviewer 核验申报的事实输入）
       await submitImplement(wt, {
         must_do_checks: [
-          { step: "compile", completed: true, evidence: "mvn -q compile 通过" },
-          { step: "static_analysis", completed: true, evidence: "命中 0 项" },
+          { step: "compile", completed: true, evidence: "mvn -q compile 执行通过" },
+          { step: "static_analysis", completed: true, evidence: "mvn pmd:check 执行，命中 0 项" },
           { step: "deep_scan", completed: true, evidence: "deep_scan：命中 3 项（命令与结果摘要附后）" },
         ],
       })
@@ -310,8 +310,8 @@ describe("simple 模式端到端：验证分流（必做项申报视图化 + dee
           change_id: CID, step_id: "quality_review", verdict: "passed",
           verified_tasks: ["1", "2", "3"],
           must_do_checks: [
-            { step: "compile", completed: true, evidence: "BUILD SUCCESS" },
-            { step: "static_analysis", completed: true, evidence: "0 violations" },
+            { step: "compile", completed: true, evidence: "mvn compile 执行，BUILD SUCCESS" },
+            { step: "static_analysis", completed: true, evidence: "mvn pmd:check 执行，0 violations" },
             { step: "deep_scan: 核验 dev 申报并抽验命中项", completed: true, evidence: "核验申报证据完整；本地复跑单规则静态分析抽验 2 条命中项真实存在" },
           ],
         },
@@ -331,9 +331,9 @@ describe("simple 模式端到端：验证分流（必做项申报视图化 + dee
       useMustDoItems()
       await submitImplement(wt, {
         must_do_checks: [
-          { step: "compile", completed: true, evidence: "构建通过" },
-          { step: "static_analysis", completed: true, evidence: "命中 0 项" },
-          { step: "deep_scan", completed: true, evidence: "命中 3 项" },
+          { step: "compile", completed: true, evidence: "mvn compile 构建通过" },
+          { step: "static_analysis", completed: true, evidence: "mvn pmd:check 执行，命中 0 项" },
+          { step: "deep_scan", completed: true, evidence: "SonarQube 扫描执行，命中 3 项" },
         ],
       })
 
@@ -344,7 +344,7 @@ describe("simple 模式端到端：验证分流（必做项申报视图化 + dee
             change_id: CID, step_id: "quality_review", verdict: "passed",
             verified_tasks: ["1", "2", "3"],
             must_do_checks: [
-              { step: "deep_scan: 核验 dev 申报并抽验命中项", completed: true, evidence: "核验申报+抽验通过" },
+              { step: "deep_scan: 核验 dev 申报并抽验命中项", completed: true, evidence: "核验申报证据完整，本地复跑抽验 2 条命中项通过" },
             ],
           },
           makeCtx(REVIEWER, wt),

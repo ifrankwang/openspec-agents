@@ -1171,13 +1171,13 @@ describe("opx_agent_submit 通用 step 提交", () => {
         {
           change_id: CID, step_id: "verify_task", verdict: "passed",
           verified_tasks: ["1", "2", "3"],
-          must_do_checks: fullMustDoChecks(wt, CID, "verify_task", "BUILD SUCCESS"),
+          must_do_checks: fullMustDoChecks(wt, CID, "verify_task", "mvn compile 执行，BUILD SUCCESS"),
         },
         makeCtx("openspec-reviewer-task", wt)
       )
       const steps = taskItemOf(wt).metadata["must_do_checks_by_step"]["verify_task"] as any[]
       expect(steps.length).toBeGreaterThan(0)
-      expect(steps[0].evidence).toBe("BUILD SUCCESS")
+      expect(steps[0].evidence).toBe("mvn compile 执行，BUILD SUCCESS")
     } finally {
       try { rmSync(root, { recursive: true, force: true }) } catch {}
     }

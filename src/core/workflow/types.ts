@@ -82,10 +82,12 @@ export interface StepConfig {
   transitions: StepTransitions
 }
 
-/** 词表条目：item id 的一句话要求与该填什么证据（证据口径的单一事实源）。 */
+/** 词表条目：item id 的一句话要求与该填什么证据（证据口径的单一事实源）。
+ *  evidence_checks 为可选的可机器判定制品线索类型（如 command / result_summary）；未声明时仅做通用最小校验。 */
 export interface MustDoCatalogItem {
   description: string
   evidence: string
+  evidence_checks?: string[]
 }
 
 /** must-do 词表：item id → 条目（workflow step 只能引用表内 id）。 */
