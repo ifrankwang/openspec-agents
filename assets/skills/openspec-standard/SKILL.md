@@ -11,6 +11,7 @@ capabilities: ["openspec-standard"]
 ## 前置检查
 
 - `openspec` CLI 不可用（`openspec --version` 失败）→ 提示先安装 `npm install -g @fission-ai/openspec`，终止，不写任何文件。
+- CLI 版本检查（非阻断）：用 `openspec version --json` 读取当前版本，再用只读命令 `npm view @fission-ai/openspec version --json` 读取最新发布版本；两者都读到且当前版本落后时，给出升级提示 `npm install -g @fission-ai/openspec@latest`，但继续后续流程、不阻断。任一命令失败或读不到版本时静默跳过本检查，不提示、不阻断。
 - 项目根已存在 `openspec/` 目录 → 跳过初始化，直接进入安装/升级流程。
 - 项目根不存在 `openspec/` 目录 → 在项目根执行 `openspec init --profile core --tools agents` 完成初始化：建立 `openspec/` 基础结构（config.yaml、changes/、specs/），并在 `.agents/skills/` 下生成 Core Profile 的六个 workflow skill（propose、explore、apply、update、sync、archive）。命令报错 → 原样反馈错误并终止，不继续写标准文件。
 
@@ -20,9 +21,9 @@ capabilities: ["openspec-standard"]
 2. `openspec/config.yaml`：
    - 项目尚无该文件 → 直接写入模板内容；
    - 已存在 → 合并升级：`schema:` 一律改为 `spec-driven-standard`；`context:` 保留项目已有内容（无则用模板内容）；`rules.*` / `operations.*` 各小节中，与标准条目同源的条目替换为模板最新文本，项目自定义条目（模板中不存在的）原样保留并追加在同小节标准条目之后。
-3. `openspec/schemas/spec-driven-standard/`：整目录写入（schema.yaml、README.md、`templates/` 下六个文档模板 clarify / proposal / spec / prototype / design / tasks、`agents/architecture-review.md` 提案期架构审查职责文本）；该目录为标准自有内容，已存在时直接覆盖。
+3. `openspec/schemas/spec-driven-standard/`：整目录写入（schema.yaml、README.md、`templates/` 下六个文档模板 clarify / proposal / spec / prototype / design / tasks）；该目录为标准自有内容，已存在时直接覆盖。升级时若目标项目存在旧副本 `openspec/schemas/spec-driven-standard/agents/architecture-review.md`，删除该文件；若其 `agents/` 目录因此变空，一并删除空目录。
 4. 项目既有其它 schema 目录一律不动（既有 change 的 `.openspec.yaml` 可能引用）；在汇报中说明：确认没有 change 再引用旧 schema 后，可手动删除旧目录。
-5. 汇报：本次是否新建了 `openspec/` 初始化（Core Profile，及生成的 workflow skill 清单）；本次新建/更新/保留的文件（含 `agents/architecture-review.md` 的安装或更新）与 config.yaml 条目清单；如项目此前使用其它 schema，说明此后新 change 将使用 spec-driven-standard。
+5. 汇报：本次是否新建了 `openspec/` 初始化（Core Profile，及生成的 workflow skill 清单）；本次新建/更新/保留的文件与 config.yaml 条目清单（含升级时删除的旧 `agents/architecture-review.md`，如有）；如项目此前使用其它 schema，说明此后新 change 将使用 spec-driven-standard。
 
 ## 约束
 

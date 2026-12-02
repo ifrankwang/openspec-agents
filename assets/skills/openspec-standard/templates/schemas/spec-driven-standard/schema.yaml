@@ -73,20 +73,19 @@ artifacts:
       context lean and is the safer default.
 
       Phase 3 - Architecture review (you, once authoring is complete):
-      1. Dispatch an architecture reviewer subagent; across review rounds of
-         the same change, reuse the same reviewer when your environment can
-         continue a subagent session. The reviewer must never be the agent
-         that authored this round's documents. Prefer a dedicated
-         architecture-review subagent when the project makes one available;
-         when the environment has none, use a general-purpose subagent. In
-         both cases inject the full text of the standard's
-         `agents/architecture-review.md` (installed at
-         openspec/schemas/spec-driven-standard/agents/) as the reviewer's task
-         description — that file is the single source of truth for the
-         reviewer's duties, so inject it verbatim instead of paraphrasing it.
-         A dedicated subagent follows it as well; the dispatch note may stack
-         on top of its own definition.
-         The reviewer must:
+      1. Dispatch a reviewer subagent carrying the proposal-phase architecture
+         review identity; across review rounds of the same change, reuse the
+         same reviewer when your environment can continue a subagent session.
+         The reviewer must never be the agent that authored this round's
+         documents. Prefer a dedicated architecture-review subagent when the
+         project makes one available; when the environment has none, use a
+         general-purpose subagent and instruct it to carry that identity. The
+         proposal-phase architecture review identity is defined by the
+         reviewing agent itself — do NOT inject any separate duty text and do
+         NOT read a duties file from the standard directory. The dispatch note
+         carries only the review instruction and round identifier; it must not
+         restate the reviewer's duties.
+         The reviewer must (per its own proposal-phase architecture review identity):
          - run `openspec validate "<name>" --strict` for structural checks
            (note: validate takes the change name as a positional argument,
            no --change flag);

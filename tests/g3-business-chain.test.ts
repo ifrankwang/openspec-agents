@@ -289,23 +289,37 @@ describe("提案标准第四类强制场景：跨接口业务链路", () => {
     expect(readRepo(`${TPL_STANDARD_DIR}/templates/clarify.md`)).toContain("字段归属结论")
     expect(readRepo(`${TPL_STANDARD_DIR}/templates/proposal.md`)).toContain("## 契约变更点")
 
-    for (const reviewer of [
-      `${TPL_STANDARD_DIR}/agents/architecture-review.md`,
-      "assets/agents/openspec-reviewer.md",
-    ]) {
-      expect(readRepo(reviewer), reviewer).toContain("详情专属字段")
-      expect(readRepo(reviewer), reviewer).toContain("列表默认返回最小集")
-    }
+    const reviewer = readRepo("assets/agents/openspec-reviewer.md")
+    expect(reviewer).toContain("详情专属字段")
+    expect(reviewer).toContain("列表默认返回最小集")
+
+    // 提案期架构审查职责已并入 reviewer 身份章节：锚点 + 关键立场必须存在，
+    // 堵住「schema 改成承载身份、但 reviewer 未合并完整」的绕过路径。
+    expect(reviewer).toContain("提案期架构审查")
+    expect(reviewer).toContain("用户已确认不等于合理")
+    expect(reviewer).toContain("架构方向合理性审查")
+    expect(reviewer).toContain("产出执行边界")
+
+    // 输入清单 + 职责 2/3/5/6/7/8 的锚点：确认 architecture-review 内容已并入
+    expect(reviewer).toContain("设计决策来源核对")
+    expect(reviewer).toContain("跨文档一致性")
+    expect(reviewer).toContain("规则边界推演")
+    expect(reviewer).toContain("关联场景覆盖")
+    expect(reviewer).toContain("主规格交叉核对")
+    expect(reviewer).toContain("原型与界面语义")
+    // 输出格式锚点：issues.md 表格头与执行边界 yaml 块
+    expect(reviewer).toContain("severity | file | problem | suggested fix")
+    expect(reviewer).toContain("task_groups:")
   })
 
   test("已安装副本与模板逐字一致（标准目录全量 + openspec/config.yaml）", () => {
     const tplFiles = listRepoFiles(TPL_STANDARD_DIR)
     const insFiles = listRepoFiles(INS_STANDARD_DIR)
 
-    // 比对范围覆盖标准目录全部文件：本次新增/改动的 README、agents/architecture-review、templates/clarify
+    // 比对范围覆盖标准目录全部文件：README、templates/clarify
     // 与既有 schema/templates 一并纳入（防止后续新增文件漏检）
     expect(tplFiles).toContain("README.md")
-    expect(tplFiles).toContain("agents/architecture-review.md")
+    expect(tplFiles).not.toContain("agents/architecture-review.md")
     expect(tplFiles).toContain("templates/clarify.md")
     expect(tplFiles).toContain("templates/proposal.md")
     expect(tplFiles).toContain("templates/spec.md")
