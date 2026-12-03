@@ -143,11 +143,13 @@ npm install -D @ifrankwang/openspec-agents
 
 ## 提案标准化
 
-OpenSpec 官方默认的流程是 `proposal → specs → design → tasks`，给出文档骨架与写作要求。这套标准在它前面加一道澄清与确认关，文档写完后加一道独立架构复核，并把改动范围、契约变更、文档语言钉得更死。另在 specs 与 design 之间插入一道条件化的 **prototype**（拟真原型）工件：涉及界面视觉 / 交互的变更先出可双击打开的单文件 HTML 原型，纯逻辑变更只写一页「不涉及用户可见界面」的声明。
+OpenSpec 官方默认的流程是 `proposal → specs → design → tasks`，给出文档骨架与写作要求。这套标准在它前面加一道澄清与确认关，文档写完后加一道独立架构复核，并把改动范围、契约变更、文档语言钉得更死。提案工件链为 clarify → proposal → specs → design → tasks，并在 specs 与 design 之后各设一道确认门：一是后端数据契约确认门（specs 写完后核对接口字段与数据表定义有没有超出已确认方案），二是界面确认门（design 写完后把逐屏界面说明交你确认）。
+
+不做可双击的拟真原型，是这套标准明确的取舍：界面确认改为 design 阶段的逐屏文字说明，可以引用项目里已有的页面、截图或组件库样例，把每屏的用户动作、字段状态、空/加载/错误三态讲清楚，再交你确认。对纯视觉细节的确认能力弱于可点的原型，复杂视觉设计需要你提供参考稿或设计规范，标准不替你凭空发明界面。
 
 | | OpenSpec 官方 `spec-driven` | 插件提供的 `spec-driven-standard` |
 |---|---|---|
-| 阶段 | proposal → specs → design → tasks | clarify → proposal → specs → **prototype**（原型，条件化）→ design → tasks；文档齐备后多一道 **架构审查**（Phase 3） |
+| 阶段 | proposal → specs → design → tasks | clarify → proposal → specs → design → tasks；文档齐备后多一道 **架构审查**（Phase 3） |
 | 需求澄清 | 澄清不强制，靠 explore 用法自行把握 | 决策树逐轮提问，每题附推荐答案；事实类疑问自己查代码，不抛给你 |
 | 动笔门禁 | 无 | 疑点问完 + 你确认方案，才允许开始写文档；确认必须文字回复，点选项不算 |
 | 改动范围 | proposal 里一句 Impact 描述 | 关联场景清点：把用到这块逻辑的入口、复用链路、数据上下游全列出来，每条附代码位置，逐条跟你确认纳入还是排除；共用逻辑的所有入口必须同一变更里一起改 |
@@ -158,9 +160,9 @@ OpenSpec 官方默认的流程是 `proposal → specs → design → tasks`，�
 | 任务划分 | 分组 + 每条带验证方式 | 追加：每组必须有真实代码改动（禁止「收尾组」凑数）、测试跟着实现同组、只覆盖本仓库 |
 | 归档 | 官方归档命令本身会同步主规格 | 追加写作纪律：主规格只写终态，不留「原 X 改为 Y」；废弃项显式删除并补 REMOVED；同语义合并去重 |
 
-**用法**：在目标项目的普通会话里调用 `/openspec-standard`（不要在被编排流程占用的会话里调用，那种会话不能改文件）。项目还没有 `openspec/` 时，它先以 Core Profile 执行 `openspec init --profile core --tools agents`：建 `openspec/` 骨架，并在 `.agents/skills/` 下生成 propose、explore、apply、update、sync、archive 六个 workflow skill；随后写入 `openspec/config.yaml`（指定 `spec-driven-standard` schema）与 `openspec/schemas/spec-driven-standard/`（schema 与文档模板；文档模板含 `templates/prototype.md` 原型模板）。
+**用法**：在目标项目的普通会话里调用 `/openspec-standard`（不要在被编排流程占用的会话里调用，那种会话不能改文件）。项目还没有 `openspec/` 时，它先以 Core Profile 执行 `openspec init --profile core --tools agents`：建 `openspec/` 骨架，并在 `.agents/skills/` 下生成 propose、explore、apply、update、sync、archive 六个 workflow skill；随后写入 `openspec/config.yaml`（指定 `spec-driven-standard` schema）与 `openspec/schemas/spec-driven-standard/`（schema 与文档模板）。
 
-装好之后提变更不必换命令，仍走 OpenSpec 官方用法：调用 `/openspec-propose {具体需求描述}`，生成的 proposal / specs / prototype / design / tasks 就会按这套标准产出，再由 `/orchestrator {change-id}` 接手实施与把关。
+装好之后提变更不必换命令，仍走 OpenSpec 官方用法：调用 `/openspec-propose {具体需求描述}`，生成的 proposal / specs / design / tasks 就会按这套标准产出，再由 `/orchestrator {change-id}` 接手实施与把关。
 
 已经装过标准的项目重跑就是升级：标准更新到插件当前版本，你自己加的规则条目和项目背景会保留。
 

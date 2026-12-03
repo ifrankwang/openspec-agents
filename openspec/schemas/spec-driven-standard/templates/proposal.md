@@ -16,6 +16,16 @@
      cover all consuming entry points in this change. A bare "no related impact"
      without search evidence counts as an incomplete proposal. -->
 
+## Interface Impact（界面影响）
+
+<!-- 本变更是否改动用户可见界面；涉及哪些屏幕 / 入口（没有就写「不涉及」）。
+     每屏写清：用户要完成什么动作、对应哪条需求。
+     判定规则：关联场景清点中「纳入范围」的前端调用入口或界面消费方存在时，
+     不得声明「不涉及」；确有排除的入口必须写明排除理由，否则按 High 报。 -->
+
+- 涉及屏幕 / 入口：
+- 每屏用户动作与对应需求：
+
 ## 契约变更点（Contract Changes）
 
 <!-- DDL 逐表逐列给全表名、列名、类型、可空性、默认值与用途；不涉及写

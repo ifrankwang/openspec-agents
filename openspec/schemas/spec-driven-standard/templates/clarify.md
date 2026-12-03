@@ -22,19 +22,26 @@
 
 ## Users & Scenarios（用户与场景）
 
-<!-- Required when the change touches a user-visible interface, captured BEFORE
-     any prototype is drawn: who uses it, in which scenario, how often, what
-     they are most afraid of doing wrong, and what they should be able to tell
-     at a glance after the change. When no user-visible interface is involved,
-     one line stating that is enough.
-
-     Also the landing place for the prototype's confirmation outcome: which
-     screens the user opened, what they confirmed, and what they asked to
-     change. Every later change to the prototype is reconfirmed and rewrites
-     this entry in place — the superseded round is not kept. -->
+<!-- Required when the change touches a user-visible interface: who uses it,
+     in which scenario, how often, what they are most afraid of doing wrong,
+     and what they should be able to tell at a glance after the change. When
+     no user-visible interface is involved, one line stating that is enough.
+     Interface confirmation conclusions are recorded in the Confirmation Log,
+     not repeated in this section. -->
 
 - <!-- 谁用 · 什么场景 · 多久一次 · 最怕误操作什么 · 改动后该一眼看出什么 -->
-- <!-- 原型确认结论：确认了哪些屏 / 要求改什么 / 是否已重新确认 -->
+
+## Confirmation Log（确认记录）
+
+<!-- Two independent anchors: 契约增量确认 and 界面确认. Each entry records
+     what was confirmed (key points) and how it was confirmed
+     ([user-decided] / [user-delegated] / unattended 自决 + a one-line reason).
+     When one conversation covers both gates, still write two entries; a
+     missing anchor means that gate is not confirmed. -->
+
+| 确认对象 | 确认要点 | 确认方式 | 确认结论 |
+|---|---|---|---|
+| <!-- 接口数据 / 界面 --> | <!-- one sentence --> | <!-- [user-decided] / [user-delegated] / unattended 自决 + reason --> | <!-- conclusion --> |
 
 ## Related-Surface Survey
 
@@ -95,8 +102,10 @@
 
 <!-- SIMPLE or COMPLEX, with a one-line rationale (criteria in the clarify
      instruction's Phase 2). SIMPLE: orchestrating agent writes proposal →
-     specs → design → tasks itself. COMPLEX: one generation subagent writes
-     them. Recorded here for auditability before Phase 2 starts. -->
+     specs → design → tasks in one pass. COMPLEX: one generation subagent may
+     write in segments (A proposal+specs / B design / C tasks), pausing at
+     confirmation gates and resuming per the instruction. Recorded here for
+     auditability before Phase 2 starts. -->
 
 - Tier: <!-- SIMPLE / COMPLEX -->
 - Rationale: <!-- one line -->

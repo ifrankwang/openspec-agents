@@ -247,6 +247,7 @@ describe("提案标准第四类强制场景：跨接口业务链路", () => {
   const TPL_STANDARD_DIR = "assets/skills/openspec-standard/templates/schemas/spec-driven-standard"
   const INS_STANDARD_DIR = "openspec/schemas/spec-driven-standard"
   const TPL_SCHEMA = `${TPL_STANDARD_DIR}/schema.yaml`
+  const INS_SCHEMA = `${INS_STANDARD_DIR}/schema.yaml`
   const TPL_SPEC_MD = `${TPL_STANDARD_DIR}/templates/spec.md`
   const TPL_CONFIG = "assets/skills/openspec-standard/templates/openspec/config.yaml"
   const INS_CONFIG = "openspec/config.yaml"
@@ -306,10 +307,27 @@ describe("提案标准第四类强制场景：跨接口业务链路", () => {
     expect(reviewer).toContain("规则边界推演")
     expect(reviewer).toContain("关联场景覆盖")
     expect(reviewer).toContain("主规格交叉核对")
-    expect(reviewer).toContain("原型与界面语义")
+    expect(reviewer).toContain("界面设计与语义核对")
+    expect(reviewer).toContain("Confirmation Log")
+    expect(reviewer).toContain("Interface Design")
     // 输出格式锚点：issues.md 表格头与执行边界 yaml 块
     expect(reviewer).toContain("severity | file | problem | suggested fix")
     expect(reviewer).toContain("task_groups:")
+  })
+
+  test("目录结构与两份 schema 均无 prototype 工件，且含界面影响/接口设计/确认记录", () => {
+    for (const dir of [TPL_STANDARD_DIR, INS_STANDARD_DIR]) {
+      const files = listRepoFiles(dir)
+      expect(files).not.toContain("templates/prototype.md")
+      const schema = readRepo(`${dir}/schema.yaml`)
+      expect(schema).toContain("Interface Design（界面设计）")
+      expect(schema).toContain("Confirmation Log")
+      expect(schema).toContain("Interface Impact")
+      expect(schema).not.toContain("rules.prototype")
+      expect(schema).not.toContain("id: prototype")
+    }
+    expect(readRepo(TPL_SCHEMA)).toContain("clarify → proposal → specs → design → tasks")
+    expect(readRepo(INS_SCHEMA)).toContain("clarify → proposal → specs → design → tasks")
   })
 
   test("已安装副本与模板逐字一致（标准目录全量 + openspec/config.yaml）", () => {

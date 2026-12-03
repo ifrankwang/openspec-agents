@@ -20,8 +20,8 @@ capabilities: ["openspec-standard"]
 1. 读取本 skill 目录 `templates/` 下全部文件。
 2. `openspec/config.yaml`：
    - 项目尚无该文件 → 直接写入模板内容；
-   - 已存在 → 合并升级：`schema:` 一律改为 `spec-driven-standard`；`context:` 保留项目已有内容（无则用模板内容）；`rules.*` / `operations.*` 各小节中，与标准条目同源的条目替换为模板最新文本，项目自定义条目（模板中不存在的）原样保留并追加在同小节标准条目之后。
-3. `openspec/schemas/spec-driven-standard/`：整目录写入（schema.yaml、README.md、`templates/` 下六个文档模板 clarify / proposal / spec / prototype / design / tasks）；该目录为标准自有内容，已存在时直接覆盖。升级时若目标项目存在旧副本 `openspec/schemas/spec-driven-standard/agents/architecture-review.md`，删除该文件；若其 `agents/` 目录因此变空，一并删除空目录。
+   - 已存在 → 合并升级：`schema:` 一律改为 `spec-driven-standard`；`context:` 保留项目已有内容（无则用模板内容）；`rules.*` / `operations.*` 各小节中，与标准条目同源的条目替换为模板最新文本，项目自定义条目（模板中不存在的）原样保留并追加在同小节标准条目之后。删除目标项目 config 中的 `rules.prototype` 节（原型工件已移除，残留会触发未知工件告警）——这是唯一允许从项目侧删除的条目。
+3. `openspec/schemas/spec-driven-standard/`：整目录写入（schema.yaml、README.md、`templates/` 下五个文档模板 clarify / proposal / spec / design / tasks）；该目录为标准自有内容，已存在时直接覆盖。升级时若目标项目存在旧副本 `openspec/schemas/spec-driven-standard/agents/architecture-review.md`，删除该文件；若其 `agents/` 目录因此变空，一并删除空目录。同时删除目标项目的 `templates/prototype.md`（幂等，不存在跳过）。
 4. 项目既有其它 schema 目录一律不动（既有 change 的 `.openspec.yaml` 可能引用）；在汇报中说明：确认没有 change 再引用旧 schema 后，可手动删除旧目录。
 5. 汇报：本次是否新建了 `openspec/` 初始化（Core Profile，及生成的 workflow skill 清单）；本次新建/更新/保留的文件与 config.yaml 条目清单（含升级时删除的旧 `agents/architecture-review.md`，如有）；如项目此前使用其它 schema，说明此后新 change 将使用 spec-driven-standard。
 

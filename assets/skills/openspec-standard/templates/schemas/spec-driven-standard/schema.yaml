@@ -1,6 +1,6 @@
 name: spec-driven-standard
 version: 1
-description: Spec-driven workflow with clarify gate, related-surface survey, realistic prototype for interface changes, tiered authoring (orchestrator or single subagent) and review loop - clarify → proposal → specs → prototype → design → tasks
+description: Spec-driven workflow with clarify gate, related-surface survey, interface design and confirmation gates, tiered authoring (orchestrator or single subagent) and review loop - clarify → proposal → specs → design → tasks
 artifacts:
   - id: clarify
     generates: clarify.md
@@ -11,7 +11,8 @@ artifacts:
       Duties are split into three phases. You personally run Phase 1 and
       Phase 3. Phase 2 is TIERED by change complexity: for SIMPLE changes
       you write proposal/specs/design/tasks yourself; for COMPLEX changes a
-      single fresh generation subagent writes them. No subagent ever writes
+      single fresh generation subagent (may pause at confirmation gates and
+      resume; at most one continuation) writes them. No subagent ever writes
       clarify.md - you write it yourself as the snapshot of final decisions.
 
       Phase 1 - Interview (you): investigate the codebase and existing
@@ -38,22 +39,40 @@ artifacts:
       rationale in clarify.md, then
       follow the matching mode:
       - SIMPLE tier: you personally produce the remaining artifacts
-        (proposal → specs → design → tasks) in dependency order. For each
-        artifact run `openspec instructions <artifact-id> --change
-        "<name>" --json` yourself, read the project's AGENTS.md and
+        (proposal → specs → design → tasks) in dependency order, in one
+        pass. For each artifact run `openspec instructions <artifact-id>
+        --change "<name>" --json` yourself, read the project's AGENTS.md and
         openspec/config.yaml rules plus the dependency artifacts (starting
         from the clarify.md you wrote), and write to the resolved output
         path. Do not dispatch any subagent for authoring.
-      - COMPLEX tier: dispatch a single fresh general-purpose subagent
-        with the change name. It produces the remaining artifacts in one
-        session: for each it runs
+      - COMPLEX tier: dispatch ONE independent generation subagent for this
+        change. Without any confirmation gate triggered it writes the
+        remaining artifacts in one session. When a confirmation gate
+        triggers, it writes in segments - segment A: proposal + specs,
+        segment B: design, segment C: tasks. For each artifact it runs
         `openspec instructions <artifact-id> --change "<name>" --json`
         itself, reads the project's AGENTS.md and openspec/config.yaml
         rules plus the dependency artifacts, and writes to the resolved
         output path. It may only read/write inside the change directory
-        (openspec/changes/<name>/). It must not dispatch further
-        subagents, and its final report MUST end by telling you to start
-        Phase 3.
+        (openspec/changes/<name>/). After a gate is resolved, prefer
+        resuming the SAME author session; when that session cannot be
+        resumed, dispatch at most ONE continuation subagent for the
+        remaining segments. Never dispatch one subagent per artifact;
+        never let two authors write the same artifact. The author must not
+        dispatch further subagents, and its final report MUST end by telling
+        you to start Phase 3.
+      - Stop points: the COMPLEX author stops after specs (the
+        contract-increment gate) and after design (the interface gate); at
+        each stop it MUST stop and report to you, and authoring resumes only
+        after YOU complete the confirmation. In the SIMPLE tier you run the
+        same two gates yourself and do not continue authoring past a gate
+        before it is confirmed. Never write past a stop point on your own
+        authority.
+      - Unattended runs: when no user is present, the author decides on the
+        best available option, notes `unattended 自决` plus a one-line
+        reason in the Confirmation Log, and the proposal-phase architecture
+        review checks the annotation instead of reporting it as
+        unconfirmed.
 
       Authoring follows the direction confirmed in clarify.md; the execution
       boundary is not part of authoring - it is produced by the architecture
@@ -369,10 +388,15 @@ artifacts:
       - **Users & Scenarios (用户与场景)**: who uses it and in what situation,
         how often, what mis-operation they fear most, and what the user should
         be able to tell at a glance after this change. One sentence is enough
-        when the change does not touch a user-visible interface. When the
-        change does touch one, the prototype confirmation conclusion (what the
-        user confirmed, what they asked to change) is recorded here as well -
-        every prototype revision requires a fresh confirmation.
+        when the change does not touch a user-visible interface. Interface
+        confirmation conclusions are recorded in the Confirmation Log, not
+        repeated in this section.
+      - **Confirmation Log（确认记录）**: two independent anchors —
+        `契约增量确认` and `界面确认`. Each entry records what was confirmed
+        (the key points) and how it was confirmed (`[user-decided]` /
+        `[user-delegated]` / `unattended 自决`). When a single conversation
+        covers both gates, still record two entries; a missing anchor means
+        that gate is not confirmed.
       - **Related-Surface Survey**: the related-surface survey output (关联场景清点) —
         every consuming entry point / shared processing logic / downstream
         consumer with code evidence, and the scoping verdict for each —
@@ -414,8 +438,8 @@ artifacts:
       - **Authoring Tier**: SIMPLE or COMPLEX with a one-line rationale
         (criteria in the Phase 2 complexity criteria above), recorded before
         authoring starts; SIMPLE means the orchestrating agent writes the
-        remaining artifacts itself, COMPLEX means one fresh generation
-        subagent writes them.
+        remaining artifacts itself, COMPLEX（可分段撰写，见 Phase 2）
+        means one fresh generation subagent writes them.
       - **Execution Boundary (执行边界)**: written by you from the Phase 3
         architecture review after "PASS" - one entry per task group in the
         machine-readable shape defined in Phase 3 (the section's first yaml
@@ -434,8 +458,12 @@ artifacts:
     instruction: |
       **Generation (process constraint)**: This artifact is written by exactly
       one author — either YOU, the orchestrating agent (SIMPLE tier), or the
-      ONE independent generation subagent dispatched once for the change
-      (COMPLEX tier) — never one subagent per artifact, and never by both.
+      ONE independent generation subagent dispatched for the change (COMPLEX
+      tier), possibly resumed across confirmation-gate segments — never one
+      subagent per artifact, and never two authors on one artifact. When a
+      continuation subagent takes over, each artifact must still be written
+      once by a single author; previously completed artifacts must not be
+      rewritten.
       The full orchestration contract (interview, tier decision, authoring,
       review loop) lives in the clarify artifact's instruction; read it
       first if you have not. The author runs
@@ -466,6 +494,14 @@ artifacts:
         reason (it is adapted by a change in its own repository), unless the
         user explicitly asked for a cross-repository change - in which case the
         split (which repository owns which part) must be stated.
+      - **Interface Impact（界面影响）**: whether this change alters the
+        user-visible interface and which screens or entry points it touches
+        (write 「不涉及」 when none). For every screen, state what action the
+        user must complete there and which requirement it answers. Judgement
+        rule: when the related-surface survey contains an in-scope frontend
+        call entry point or interface consumer, the proposal must NOT declare
+        「不涉及」; any genuinely excluded entry point must state its exclusion
+        reason, otherwise it is reported as High.
       - **Contract Changes (契约变更点)**: per-endpoint API change list and
         per-field response placement; enforced by the contract-change rules in
         openspec/config.yaml. Every contract item here that changes the
@@ -530,8 +566,12 @@ artifacts:
     instruction: |
       **Generation (process constraint)**: This artifact is written by exactly
       one author — either YOU, the orchestrating agent (SIMPLE tier), or the
-      ONE independent generation subagent dispatched once for the change
-      (COMPLEX tier) — never one subagent per artifact, and never by both.
+      ONE independent generation subagent dispatched for the change (COMPLEX
+      tier), possibly resumed across confirmation-gate segments — never one
+      subagent per artifact, and never two authors on one artifact. When a
+      continuation subagent takes over, each artifact must still be written
+      once by a single author; previously completed artifacts must not be
+      rewritten.
       The full orchestration contract (interview, tier decision, authoring,
       review loop) lives in the clarify artifact's instruction; read it
       first if you have not. The author runs
@@ -621,6 +661,30 @@ artifacts:
         both), consistent with the proposal's Contract Changes section. The
         judgement basis and default placement come from the capability
         category's normative guidance, not from this instruction.
+      - Contract increment confirmation gate (契约增量确认门, an ordering
+        constraint): after the specs are written, compare them item by item
+        against the confirmed plan summary for contract increments — interfaces
+        (method + path), request/response fields (name, type, nullable, enum
+        values, time/unit/precision format), and error codes; data tables
+        (column name, type, nullable, default). When they match the plan
+        summary exactly, record only one 「无契约增量」 pointer in
+        clarify's Confirmation Log and do not bother the user again. When there are
+        increments, list them in plain human language (no OpenAPI jargon) and
+        put them to the user for confirmation, recording the anchor in
+        clarify's Confirmation Log; without
+        that confirmation, design and tasks must NOT be written. For backend
+        changes the confirmation focuses on the exported data — fields,
+        format, filter/pagination/sort behaviour, null and over-limit
+        behaviour, and whether the frontend can display it directly — not on
+        UI styling. The 「无契约增量」 conclusion is recalculated by the
+        proposal-phase architecture review under its duty 2 (design-decision
+        confirmation-source check); a contract item newly added by the specs
+        without a `[user-decided]` / `[user-delegated]` source in clarify is
+        reported as High.
+      - Interface state semantics scenarios: require behaviour assertions
+        only (which condition triggers which state, what the error message
+        says); layout, colour and component form are not required - their
+        presentation belongs to design.
       New capabilities only: start the delta spec with a `## Purpose` section -
       one or two sentences (50+ characters, or `openspec validate --strict`
       reports it as too brief) describing what the capability is for. Archive
@@ -643,79 +707,6 @@ artifacts:
       Specs should be testable - each scenario is a potential test case.
     requires:
       - proposal
-  - id: prototype
-    generates: prototype/index.html
-    description: Realistic single-file prototype of the user-visible interface
-    template: prototype.md
-    instruction: |
-      **Generation (process constraint)**: This artifact is written by exactly
-      one author — either YOU, the orchestrating agent (SIMPLE tier), or the
-      ONE independent generation subagent dispatched once for the change
-      (COMPLEX tier) — never one subagent per artifact, and never by both.
-      The full orchestration contract (interview, tier decision, authoring,
-      review loop) lives in the clarify artifact's instruction; read it
-      first if you have not. The author runs
-      `openspec instructions <artifact-id> --change "<name>" --json`, reads
-      the project's AGENTS.md and openspec/config.yaml rules plus the
-      dependency artifacts (including the clarify.md written by the
-      orchestrating agent), then writes to the resolved output path. If a
-      generation subagent is the author, it may only read/write inside the
-      change directory (openspec/changes/<name>/).
-
-      Decide first whether this change touches a user-visible interface.
-
-      Conditional rule (条件化规则): produce the realistic prototype ONLY when
-      the change involves the visual, interaction or state presentation of a
-      user-visible interface - pages, dialogs, forms, field states, and how
-      empty / loading / error look to the user. For a pure-logic change
-      (interfaces, algorithms, data processing, pure configuration) do NOT
-      draw screens: write a one-page declaration into prototype/index.html
-      (or a same-named note file) stating 「本变更不涉及用户可见界面」 plus a
-      one-line reason. Declaring "no user-visible interface" is a recorded
-      decision, not a silent skip - state it with its reason, and keep the same
-      declaration in proposal.md so the two artifacts do not disagree.
-
-      Prototype requirements (原型规范):
-      - Single self-contained HTML file: double-click to open, no build step,
-        no backend dependency. Keep styles and scripts inline; no external
-        CDN, font or image dependency.
-      - Screen by screen (逐屏呈现): one screen per user-visible page or
-        dialog, ordered as the user actually moves through them.
-      - Field states (字段状态): every field is marked required / optional /
-        disabled / read-only (必填 / 可选 / 禁用 / 只读), together with the cue
-        the user relies on to tell it apart (a required marker plus its
-        wording, a disabled presentation plus the reason shown, a read-only
-        presentation). A placeholder alone is not a required cue, and a
-        greyed-out empty box is not a valid way to express 必填.
-      - Three states visible (三态): empty data, loading and error must be
-        visible for every screen; an in-file toggle that demonstrates them is
-        enough.
-      - Per-screen annotation (旁注): each screen states which requirement it
-        answers (the spec requirement it implements) and why it is designed
-        this way (why the field is required, why the state is presented so).
-
-      Alignment (对齐要求): the prototype MUST use the design tokens (colors,
-      spacing, type scale) and the state semantics (how required / disabled /
-      read-only / error / loading are expressed) defined in the project's
-      DESIGN.md. When the project has no DESIGN.md yet, produce one first and
-      then draw the prototype - do not invent a private visual language.
-
-      User confirmation gate (用户确认门, an ordering constraint): after the
-      prototype exists, give the user its file path, ask the user to open it
-      and look through every screen, and obtain an explicit confirmation;
-      record the conclusion (what was confirmed, what must change) in
-      clarify.md's Users & Scenarios section. Re-confirm after any prototype
-      revision. Write design.md and tasks.md only after the user has
-      explicitly confirmed the prototype: design refinement and task
-      breakdown built on an unconfirmed interface are void and must be redone.
-      This layer can only be enforced by these instructions - it is an
-      authoring order, not a mechanical gate, so follow it as written.
-
-      Sections (see template): the template is a checklist to satisfy, not the
-      literal file content - the deliverable is the hand-written single-file
-      prototype/index.html.
-    requires:
-      - specs
   - id: design
     generates: design.md
     description: Technical design document with implementation details
@@ -723,8 +714,12 @@ artifacts:
     instruction: |
       **Generation (process constraint)**: This artifact is written by exactly
       one author — either YOU, the orchestrating agent (SIMPLE tier), or the
-      ONE independent generation subagent dispatched once for the change
-      (COMPLEX tier) — never one subagent per artifact, and never by both.
+      ONE independent generation subagent dispatched for the change (COMPLEX
+      tier), possibly resumed across confirmation-gate segments — never one
+      subagent per artifact, and never two authors on one artifact. When a
+      continuation subagent takes over, each artifact must still be written
+      once by a single author; previously completed artifacts must not be
+      rewritten.
       The full orchestration contract (interview, tier decision, authoring,
       review loop) lives in the clarify artifact's instruction; read it
       first if you have not. The author runs
@@ -742,6 +737,8 @@ artifacts:
       - New external dependency or significant data model changes
       - Security, performance, or migration complexity
       - Ambiguity that benefits from technical decisions before coding
+      - The change involves the visual, interaction or state presentation of
+        a user-visible interface
 
       Sections:
       - **Context**: Only the current state and constraints needed to explain the approach. Reference the proposal for motivation instead of restating it (e.g., "See proposal.md - Why").
@@ -758,19 +755,38 @@ artifacts:
         execution path. State which action or layer the check is mounted on, and
         why no other flow reusing that action can trip it. State explicitly when
         the change involves no rules.
-      - **Interface & Implementation Mapping (界面与实现映射)**: MANDATORY when
-        the change touches a user-visible interface. One row per prototype
-        screen: the screen, the components / routes / endpoints it maps to, and
-        whether the state markers and validation rules share one source (a field
-        marked required in the prototype must also be required in the backend
-        schema and validation; same for disabled / read-only, so the screen can
-        never tell the user "必填" while the backend treats it as optional).
-        When the change does not touch a user-visible interface, write 「不适用」
-        plus a one-line reason.
+      - **Interface Design（界面设计）**: MANDATORY when the change
+        touches the visual, interaction or state presentation of a
+        user-visible interface. Content requirements:
+        * screen by screen: the user action and the requirement it carries;
+        * per screen, each field's required / optional / disabled / read-only
+          class, plus the cue the user can actually recognise (not just the
+          attribute name);
+        * how the empty, loading and error states are presented;
+        * the source of the visual specification: align with the project's
+          existing DESIGN.md when there is one; otherwise state the source
+          inline or mark it pending — never create a new project-level
+          document;
+        * a mapping table: interface / component → route / endpoint → trigger
+          action; state markers and validation share one source (they
+          correspond to the spec's behaviour requirements — do not duplicate
+          the definition).
+        The meaning and values of data fields follow the interface contract
+        confirmation; this section only describes how those values are seen on
+        screen. For a pure-logic change with no interface, write 「不适用」
+        plus a one-line reason; do not draw screens for its own sake.
       - **Risks / Trade-offs**: Known limitations, things that could go wrong. Format: [Risk] → Mitigation
       - **Migration Plan**: Steps to deploy, rollback strategy (if applicable)
       - **Open Questions**: Unknowns that can safely be answered later without
         changing the specs, the approach, or the task breakdown. Omit if none.
+
+      **Interface confirmation gate (界面确认门, an ordering constraint)**:
+      after the design is written, list the per-screen explanation to the
+      user in plain human language (layout, interaction, state presentation)
+      and ask for confirmation; record the conclusion under the `界面确认`
+      anchor in clarify's Confirmation Log. tasks may be written only after
+      that confirmation. When running unattended, decide per the Phase 2 rule
+      and annotate it.
 
       Open questions are for genuinely deferrable unknowns, not decisions you
       skipped. If a question would change the specs, the chosen approach, or
@@ -784,7 +800,7 @@ artifacts:
       Good design docs explain the "why" behind technical decisions.
     requires:
       - proposal
-      - prototype
+      - specs
   - id: tasks
     generates: tasks.md
     description: Implementation checklist with trackable tasks
@@ -792,8 +808,12 @@ artifacts:
     instruction: |
       **Generation (process constraint)**: This artifact is written by exactly
       one author — either YOU, the orchestrating agent (SIMPLE tier), or the
-      ONE independent generation subagent dispatched once for the change
-      (COMPLEX tier) — never one subagent per artifact, and never by both.
+      ONE independent generation subagent dispatched for the change (COMPLEX
+      tier), possibly resumed across confirmation-gate segments — never one
+      subagent per artifact, and never two authors on one artifact. When a
+      continuation subagent takes over, each artifact must still be written
+      once by a single author; previously completed artifacts must not be
+      rewritten.
       The full orchestration contract (interview, tier decision, authoring,
       review loop) lives in the clarify artifact's instruction; read it
       first if you have not. The author runs
@@ -803,6 +823,13 @@ artifacts:
       orchestrating agent), then writes to the resolved output path. If a
       generation subagent is the author, it may only read/write inside the
       change directory (openspec/changes/<name>/).
+
+      **Anchor check before writing (ordering constraint)**:
+      verify clarify's Confirmation Log — when there is a contract increment
+      there must be a `契约增量确认` anchor, and when the change touches the
+      interface there must be a `界面确认` anchor. If either is missing, stop
+      and report back; never write the missing entry on the user's behalf and
+      never backfill it.
 
       Create the task list that breaks down the implementation work.
 
@@ -894,7 +921,6 @@ artifacts:
       review subagent.
     requires:
       - specs
-      - prototype
       - design
 apply:
   requires: [tasks]
