@@ -203,12 +203,14 @@ describe("S8: orchestrator 分派视图", () => {
     } finally { teardown(root) }
   })
 
-  test("有记录时回显复用句柄种类+值；无记录/非待分派 agent 不输出", async () => {
+  test("有记录时回显复用句柄种类+值；无记录时输出中性未登记提示（不复用）", async () => {
     const { wt, root } = fresh()
     try {
       const { ctx } = await driveToQuality(wt, CID)
       const out0 = await status.execute({ change_id: CID }, ctx.orch)
       expect(out0).not.toContain("上次执行者的复用句柄")
+      // 无有效句柄 → 中性未登记提示（不判断本组是否新组）
+      expect(out0).toContain("尚未登记")
       // 登记一个待分派维度的复用句柄 → 视图回显种类+值，不生成实例名、不声称工具自动复用
       await status.execute(
         { change_id: CID, dispatch_sessions: [{ agent: "openspec-reviewer-style", kind: "name", handle: "style-runner-1" }] },
@@ -231,6 +233,19 @@ describe("S8: orchestrator 分派视图", () => {
       mutateState(wt, (item) => { item.metadata["_dispatch_owners"] = {} })
       const noRecord = await status.execute({ change_id: CID }, ctx.orch)
       expect(noRecord).not.toContain("上次执行者的复用句柄")
+    } finally { teardown(root) }
+  })
+
+  test("同组无 owners → 中性未登记提示 + 补登记指引，不回显复用句柄", async () => {
+    const { wt, root } = fresh()
+    try {
+      const { ctx } = await driveToQuality(wt, CID)
+      // 模拟本组没有登记执行者句柄（不声称此前一定分派过）
+      mutateState(wt, (item) => { item.metadata["_dispatch_owners"] = {} })
+      const out = await status.execute({ change_id: CID }, ctx.orch)
+      expect(out).toContain("尚未登记")
+      expect(out).toContain("若本组此前已分派过，请先带 `dispatch_sessions` 补登记")
+      expect(out).not.toContain("上次执行者的复用句柄")
     } finally { teardown(root) }
   })
 })

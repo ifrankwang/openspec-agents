@@ -457,13 +457,16 @@ function renderOrchestratorDispatch(
       if (agents.length > 1) {
         lines.push("（多子代理相互独立，可在单条消息中并排分派，无需串行等待）")
       }
-      // 执行者接续提示（软约束）：本任务组上次登记过该角色的执行者时，回显其复用句柄（种类+值），
+      // 执行者接续提示（强制要求/编排约定）：本任务组上次登记过该角色的执行者时，回显其复用句柄（种类+值），
       // 由编排者按当前工具支持的方式接续；不绑 verdict / step 状态——来回修改时都要保留上下文。
       // 句柄种类由编排者登记（如 name / session_id / agentId / task_id），工具不探测 harness、不生成实例名。
       const owners =
         typeof item.metadata["_dispatch_owners"] === "object" && item.metadata["_dispatch_owners"] !== null
           ? (item.metadata["_dispatch_owners"] as Record<string, unknown>)
           : {}
+      // 先逐个解析有效句柄：对象格式与旧纯字符串格式并存时统一归一，未解析出有效句柄的角色记为未登记。
+      const handleByAgent = new Map<string, string>()
+      const missingAgents: string[] = []
       for (const a of agents) {
         const owner = owners[a]
         let handleText = ""
@@ -476,11 +479,24 @@ function renderOrchestratorDispatch(
           // 兼容旧格式（仅存会话标识）：无种类信息，直接回显值
           handleText = owner
         }
+        if (handleText) handleByAgent.set(a, handleText)
+        else missingAgents.push(a)
+      }
+      for (const a of agents) {
+        const handleText = handleByAgent.get(a)
         if (handleText) {
           lines.push(
             `♻️ \`${a}\` 上次执行者的复用句柄是 \`${handleText}\`（按当前工具支持的方式接续；不支持则固定同一角色并带上轮要点）。`
           )
         }
+      }
+      // 未登记提示（组级只输出一次，中性表述）：不判断「本组是否新组」，只说明缺记录及补登记方式；
+      // 独立审查会话（kind=review）无任务组切换语义，不渲染。
+      if (missingAgents.length > 0 && state.kind !== "review") {
+        const missingList = missingAgents.map((a) => `\`${a}\``).join("、")
+        lines.push(
+          `🆕 本任务组尚未登记以下角色的执行者：${missingList}。组切换后的首轮必须新建，不得沿用上一任务组的执行者（仅用户当轮明确要求沿用时例外）；若本组此前已分派过，请先带 \`dispatch_sessions\` 补登记，再按同组接续。`
+        )
       }
     }
   } else {

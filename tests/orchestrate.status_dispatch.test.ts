@@ -463,7 +463,7 @@ describe("gap13 dispatch_sessions 执行者登记", () => {
     } finally { teardown(root) }
   })
 
-  test("按任务组隔离：组 1 登记不串到组 2", async () => {
+  test("真实新组场景出现条件式提示：组 1 登记不串到组 2", async () => {
     const { wt, root } = fresh()
     try {
       const ctx = await setupToAnalyze(wt, CID)
@@ -479,8 +479,12 @@ describe("gap13 dispatch_sessions 执行者登记", () => {
       // 切到组 2 后查 status，组 2 自身没有记录
       await init.execute({ ...INIT_PROJECT_STACKS, change_id: CID, task_group_id: "2", mode: "full" }, ctx.orch)
       await set_worktree.execute({ change_id: CID }, ctx.orch)
-      await status.execute({ change_id: CID }, ctx.orch)
+      const group2Out = await status.execute({ change_id: CID }, ctx.orch)
       expect(readItem(wt, CID, "2").metadata["_dispatch_owners"]).toBeUndefined()
+      // 组 2 无登记句柄 → 输出条件式未登记提示（不声称工具已识别新组）
+      expect(group2Out).toContain("尚未登记")
+      expect(group2Out).toContain("组切换后的首轮必须新建")
+      expect(group2Out).toContain("不得沿用上一任务组")
       expect(readItem(wt, CID, "1").metadata["_dispatch_owners"]).toEqual({
         "openspec-developer": { kind: "agentId", handle: "dev-agent-1" },
       })

@@ -668,6 +668,20 @@ describe("入口拒绝分支（review_scope 入口参数互斥与 recovery 值�
 })
 
 describe("视图适配", () => {
+  test("未终态审查会话：走分派视图，但不出现「尚未登记」提示（无任务组切换语义）", async () => {
+    const { wt, root } = fresh()
+    try {
+      const o = makeOrchCtx(wt)
+      await init.execute({ ...INIT_PROJECT_STACKS, review_scope: { scope_type: "pr", head_ref: "feature-x", granularity: "thorough", fix: "none" } }, o)
+      await set_worktree.execute({ change_id: PR_SESSION }, o)
+      // 审查尚未完成（verify_tool 待执行）→ 编排视角落分派视图而非终态报告视图
+      expect(itemOf(wt, PR_SESSION).phase).toBe("review")
+      const view = await status.execute({ change_id: PR_SESSION }, o)
+      expect(view).toContain("分派子代理")
+      expect(view).not.toContain("尚未登记")
+    } finally { teardown(root) }
+  })
+
   test("全量锚点：full 形态审查视图渲染「全量代码库」而非「未检出变更」；worktree 区块渲染全量审查范围", async () => {
     const { wt, root } = fresh()
     try {
