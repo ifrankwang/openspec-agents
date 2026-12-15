@@ -35,6 +35,15 @@ function workItemsOf(wt: string): WorkItem[] {
   return readStateSync(wt)?.workItems ?? []
 }
 
+/** 轮询等待条件成立；固定睡眠在慢机器上会偶发超时，这里用带超时的等待替代。 */
+async function waitFor(cond: () => boolean, timeoutMs = 3000, stepMs = 10): Promise<void> {
+  const deadline = Date.now() + timeoutMs
+  while (!cond()) {
+    if (Date.now() >= deadline) throw new Error(`条件未在 ${timeoutMs}ms 内成立`)
+    await new Promise((resolve) => setTimeout(resolve, stepMs))
+  }
+}
+
 function freshSetup(root: string): { wt: string } {
   const wt = setupWorkspace(root, CID)
   __setGitRunner(new FakeGitRunner())
@@ -279,8 +288,8 @@ describe("startPolling 定时调度", () => {
       registerCollector(fake)
 
       const handle = startPolling(wt, { intervalMs: 20, changeId: CID })
-      // 等待至少一个 tick 周期完成拉取
-      await new Promise((resolve) => setTimeout(resolve, 150))
+      // 等待至少一个 tick 周期完成拉取（轮询等待条件，不依赖固定睡眠时长）
+      await waitFor(() => workItemsOf(wt).some((w) => w.externalId === "x1"))
       expect(workItemsOf(wt).find((w) => w.externalId === "x1")).toBeDefined()
 
       handle.stop()
@@ -308,7 +317,7 @@ describe("startPolling 定时调度", () => {
       const h2 = startPolling(wt, { intervalMs: 20, changeId: CID })
       expect(h2).toBe(h1)
 
-      await new Promise((resolve) => setTimeout(resolve, 150))
+      await waitFor(() => workItemsOf(wt).some((w) => w.externalId === "x1"))
       expect(workItemsOf(wt).find((w) => w.externalId === "x1")).toBeDefined()
 
       h1.stop()
@@ -363,7 +372,7 @@ describe("startPolling 定时调度", () => {
       registerCollector(bad)
 
       const handle = startPolling(wt, { intervalMs: 10, changeId: CID })
-      await new Promise((resolve) => setTimeout(resolve, 120))
+      await waitFor(() => spy.mock.calls.some((call) => String(call[0]).includes("bad")))
       expect(spy.mock.calls.some((call) => String(call[0]).includes("bad"))).toBe(true)
       handle.stop()
     } finally {

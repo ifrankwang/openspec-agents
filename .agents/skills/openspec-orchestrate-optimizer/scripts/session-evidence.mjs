@@ -44,6 +44,7 @@ const DSH_KNOWN_UNMODELED = new Set([
   'subagent/descriptor',
   'sandbox/mode',
   'approval/policy',
+  'permission/preset',
   'working-directory/change',
   'request/header',
   'request/context',
@@ -868,7 +869,12 @@ function processDshEvents(events) {
         } else if (ev.ignorable === true) {
           unrendered += 1;
         } else {
-          fail(`未知会话事件类型：${type}（seq=${ev.seq == null ? '?' : ev.seq}）`);
+          unrendered += 1;
+          if (anomalies.length < 200) {
+            anomalies.push(
+              `未识别事件:${type}（seq=${ev.seq == null ? '?' : ev.seq}）`,
+            );
+          }
         }
       }
     }
